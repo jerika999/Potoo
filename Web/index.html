@@ -17,12 +17,16 @@
 <div class="editingOnly menuHost">
 <button id="images" data-icon="images" aria-controls="imageMenu" aria-expanded="false" title="Images and canvas (I)">Images</button>
 <div hidden id="imageMenu">
-<button data-place="overlay">Add an image…</button>
-<button data-place="right">Place beside →</button>
-<button id="pasteRight">Paste beside</button>
-<button data-place="below">Place below ↓</button>
-<button id="snipRight">Capture beside…</button>
-<button id="grow">Expand canvas…</button>
+<fieldset id="placement">
+<legend>Add image</legend>
+<label><input type="radio" name="place" value="overlay" checked><span>On top</span></label>
+<label><input type="radio" name="place" value="right"><span>Beside</span></label>
+<label><input type="radio" name="place" value="below"><span>Below</span></label>
+</fieldset>
+<button data-source="add" data-icon="open">Choose file…</button>
+<button data-source="pasteAt" data-icon="paste">Paste image</button>
+<button data-source="captureAt" data-icon="capture">Capture region…</button>
+<button id="grow" data-icon="expand">Expand canvas…</button>
 <div id="layers"></div>
 </div></div>
 <div class="spacer"></div>

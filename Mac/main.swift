@@ -551,12 +551,13 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         case "editing": editing = value=="yes"
         case "dirty": unsaved = value=="yes"
         case "capture": capture()
-        case "captureRight": capture(place:"right")
-        case "pasteRight": pasteImage(place:"right")
         case "scale":
             if let n = Double(value) { sourceScale = Self.normalizedScale(CGFloat(n)) }
-        case "add":
-            if ["overlay", "right", "below"].contains(value) { openImage(place:value) }
+        case "add", "captureAt", "pasteAt":
+            guard ["overlay", "right", "below"].contains(value) else { return }
+            if kind == "captureAt" { capture(place:value) }
+            else if kind == "pasteAt" { pasteImage(place:value) }
+            else { openImage(place:value) }
         case "open": openImage()
         case "paste": pasteImage()
         case "sample": if canReplace() { sourceScale = 1; send("sample") }

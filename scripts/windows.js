@@ -46,12 +46,12 @@
     if(kind==='capture')say('Press Win + Shift + S, select a region, then press Ctrl + V here.');
     if(kind==='open')choose('replace');
     if(kind==='add')choose(value);
-    if(kind==='paste'||kind==='pasteRight'){
+    if(kind==='paste'||kind==='pasteAt'){
       try{
         const items=await navigator.clipboard.read();
-        for(const item of items)if(item.types.includes('image/png'))return load(await item.getType('image/png'),kind==='pasteRight'?'right':'overlay');
+        for(const item of items)if(item.types.includes('image/png'))return load(await item.getType('image/png'),kind==='pasteAt'?value:'overlay');
         say('Copy an image first.');
-      }catch{say(kind==='pasteRight'?'Clipboard access unavailable. Choose Images → Place beside to open a file.':'Press Ctrl + V to paste an image here.')}
+      }catch{say(kind==='pasteAt'?'Clipboard unavailable. Use Images → Choose file.':'Press Ctrl + V to paste an image here.')}
     }
     if(kind==='copy'){
       try{
@@ -68,7 +68,7 @@
       say('PNG download requested. Check Downloads before closing.');
     }
     if(kind==='ready'){
-      id('snipRight').hidden=true;
+      document.querySelector('[data-source="captureAt"]').hidden=true;
       id('shortcut').textContent='Win ⇧ S';
       id('new').title='Show snipping instructions';
       id('start').lastChild.textContent='How to capture';

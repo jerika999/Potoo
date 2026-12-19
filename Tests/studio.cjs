@@ -43,6 +43,23 @@ module.exports=async function studio(p){
   await drag(300,170,50,20);
   assert.deepEqual(await pixel(590,340),[18,52,86,255]);
   assert.deepEqual(await pixel(700,380),[255,170,51,255]);
+  // All three sources can use any placement. Verify the exact messages
+  // sent to the simulated Mac bridge without reading a real screen or clipboard.
+  await p.setViewportSize({width:760,height:520});
+  for(const place of ['overlay','right','below']){
+    for(const kind of ['add','pasteAt','captureAt']){
+      await p.keyboard.press('i');
+      const menu=await $('#imageMenu').boundingBox();
+      assert.ok(menu.x>=0&&menu.x+menu.width<=760&&menu.y+menu.height<=520);
+      await $('#placement input[value='+place+']').check();
+      await $('[data-source='+kind+']').click();
+      assert.deepEqual(await p.evaluate(()=>window.packets.at(-1)),{kind,value:place});
+      assert.ok(await $('#imageMenu').isHidden());
+    }
+  }
+  await p.keyboard.press('i');await p.keyboard.press('Escape');
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'images');
+  await p.setViewportSize({width:1100,height:740});
   await $('#images').click();assert.equal(await $('#layers button').count(),4);
   await $('#grow').click();await $('#cw').fill('1400');await $('#ch').fill('840');
   await $('#background').selectOption('#ffffff');await $('#growForm button[type=submit]').click();
@@ -51,6 +68,7 @@ module.exports=async function studio(p){
   assert.deepEqual(await pixel(800,460),[255,170,51,255]);
   await ui('undo');assert.deepEqual(await size(),[1200,680]);
   await solid(500,360,'#0abcde');
+  assert.equal(await $('#placement :checked').inputValue(),'overlay','fresh document resets placement');
   await p.keyboard.press('c');await drag(50,40,400,280);
   assert.deepEqual(await size(),[400,280]);
   await $('#images').click();await $('#grow').click();
