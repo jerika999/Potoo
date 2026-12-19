@@ -19,7 +19,7 @@ cd Potoo
 make install
 ```
 
-This builds a universal app for Apple silicon and Intel, signs it locally with an ad hoc signature, copies it to your user Applications folder and opens it. No npm, package manager or account is needed. For development, `make run` opens the build in place. Quit a running copy before installing a new one.
+This builds a universal app for Apple silicon and Intel, signs it locally with an ad hoc signature, copies it to your user Applications folder and opens it. No npm, package manager or account is needed. For development, `make run` opens the build in place. Quit a running copy before installing a new one. Note: because each ad hoc rebuild produces a new code signature, macOS may require removing and re-enabling Potoo under Privacy & Security → Screen Recording after rebuilding.
 
 ## The first minute on Mac
 

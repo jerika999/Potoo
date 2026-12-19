@@ -1,5 +1,6 @@
 import AppKit
 import Carbon
+import QuartzCore
 import WebKit
 import UniformTypeIdentifiers
 
@@ -257,11 +258,10 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
             }
             return
         }
-        let showOnCancel = NSApp.isActive && window.isVisible
+        let wasVisible = window.isVisible && !window.isMiniaturized && !NSApp.isHidden
+        let showOnCancel = NSApp.isActive && wasVisible
         capturing = true
-        NSApp.hide(nil)
-        // Let the window server finish hiding the editor before freezing the screen.
-        DispatchQueue.main.asyncAfter(deadline:.now()+0.18) {
+        let launchCapture = {
             DispatchQueue.global(qos:.userInitiated).async {
                 let result = Self.interactivePNG()
                 DispatchQueue.main.async {
@@ -276,6 +276,14 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
                     }
                 }
             }
+        }
+        if wasVisible {
+            window.orderOut(nil)
+            CATransaction.flush()
+            // Give the window server a couple frames to drop the window and shadow before freezing.
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.04, execute: launchCapture)
+        } else {
+            launchCapture()
         }
     }
 
