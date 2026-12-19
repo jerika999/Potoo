@@ -1,0 +1,383 @@
+import AppKit
+import Carbon
+import WebKit
+import UniformTypeIdentifiers
+
+private let shortcuts: [(String, UInt32, UInt32)] = [
+    ("⇧⌘2", UInt32(kVK_ANSI_2), UInt32(cmdKey | shiftKey)),
+    ("⇧⌥S", UInt32(kVK_ANSI_S), UInt32(optionKey | shiftKey)),
+    ("⇧⌘1", UInt32(kVK_ANSI_1), UInt32(cmdKey | shiftKey))
+]
+
+final class Snipurr: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler, WKNavigationDelegate {
+    private var window: NSWindow!
+    private var web: WKWebView!
+    private var status: NSStatusItem!
+    private var key: EventHotKeyRef?
+    private var handler: EventHandlerRef?
+    private var shortcutMenu = NSMenu(title: "Capture Shortcut")
+    private var capturing = false
+    private var editing = false
+    private var unsaved = false
+    private var ready = false
+    private var runningTest = CommandLine.arguments.contains("--self-test")
+    private let page = Bundle.main.resourceURL!.appendingPathComponent("Web/index.html")
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        config.userContentController.add(self, name: "snipurr")
+        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1100, height: 720), configuration: config)
+        web.navigationDelegate = self
+        window = NSWindow(contentRect: web.frame, styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                          backing: .buffered, defer: false)
+        window.title = "Snipurr"
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.contentMinSize = NSSize(width: 760, height: 520)
+        window.backgroundColor = NSColor(calibratedWhite: 0.08, alpha: 1)
+        window.contentView = web
+        window.delegate = self
+        window.center()
+        if runningTest {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 25) { self.finishTest(false, "Timed out") }
+        } else {
+            setupMenus()
+            setupHotKey()
+            window.setFrameAutosaveName("Snipurr editor")
+            showEditor()
+        }
+        web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let local = action.request.url?.standardizedFileURL.path == page.standardizedFileURL.path
+        decisionHandler(action.request.url?.isFileURL == true && local && action.targetFrame?.isMainFrame == true ? .allow : .cancel)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if runningTest { finishTest(false, "Web content process terminated") }
+        ready = false
+        editing = false
+        unsaved = false
+        web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+        alert("The editor had to restart", "Any unsaved edits in memory were lost.")
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !capturing { showEditor() }
+        return false
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if capturing { return .terminateCancel }
+        return canReplace() ? .terminateNow : .terminateCancel
+    }
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard canReplace() else { return false }
+        send("reset")
+        unsaved = false
+        return true
+    }
+
+    @objc private func showEditor() {
+        NSApp.unhide(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        window.deminiaturize(nil)
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(web)
+    }
+
+    @discardableResult
+    private func item(_ menu: NSMenu, _ title: String, _ command: String, _ key: String = "",
+                      _ mods: NSEvent.ModifierFlags = .command) -> NSMenuItem {
+        let i = NSMenuItem(title: title, action: #selector(menuAction(_:)), keyEquivalent: key)
+        i.keyEquivalentModifierMask = mods
+        i.representedObject = command
+        i.target = self
+        menu.addItem(i)
+        return i
+    }
+
+    private func setupMenus() {
+        let bar = NSMenu()
+        func submenu(_ name: String) -> NSMenu {
+            let menu = NSMenu(title: name)
+            let entry = NSMenuItem()
+            bar.addItem(entry)
+            entry.submenu = menu
+            return menu
+        }
+        let app = submenu("Snipurr")
+        app.addItem(withTitle: "About Snipurr", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let hk = NSMenuItem(title: "Capture Shortcut", action: nil, keyEquivalent: "")
+        app.addItem(hk)
+        hk.submenu = shortcutMenu
+        for (index, title) in (shortcuts.map { $0.0 } + ["Off"]).enumerated() {
+            item(shortcutMenu, title, "hotkey").tag = index
+        }
+        app.addItem(.separator())
+        app.addItem(withTitle: "Hide Snipurr", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: "Quit Snipurr", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let file = submenu("File")
+        item(file,"New Capture","capture","n")
+        item(file,"Open Image…","open","o")
+        item(file,"Save PNG…","save","s")
+        item(file,"Copy & Hide","copyHide","c",[.command,.shift])
+        file.addItem(.separator())
+        file.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let edit = submenu("Edit")
+        item(edit,"Undo","undo","z")
+        item(edit,"Redo","redo","z",[.command,.shift])
+        edit.addItem(.separator())
+        edit.addItem(withTitle:"Cut", action:Selector(("cut:")), keyEquivalent:"x")
+        item(edit,"Copy","copy","c")
+        item(edit,"Paste","paste","v")
+        edit.addItem(withTitle:"Select All", action:Selector(("selectAll:")), keyEquivalent:"a")
+        let view = submenu("View")
+        item(view,"Zoom In","zoomIn","=")
+        item(view,"Zoom Out","zoomOut","-")
+        item(view,"Fit Image","fit","0")
+        NSApp.mainMenu = bar
+
+        status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        let badge = NSImage(systemSymbolName: "viewfinder", accessibilityDescription: "Snipurr")
+        badge?.isTemplate = true
+        status.button?.image = badge
+        status.button?.toolTip = "Snipurr"
+        let menu = NSMenu()
+        item(menu,"New Capture","capture")
+        item(menu,"Show Snipurr","show")
+        item(menu,"Paste Image","pasteImage")
+        item(menu,"Open Image…","open")
+        menu.addItem(.separator())
+        menu.addItem(withTitle:"Quit Snipurr", action:#selector(NSApplication.terminate(_:)), keyEquivalent:"")
+        status.menu = menu
+    }
+
+    @objc private func menuAction(_ sender: NSMenuItem) {
+        guard let command = sender.representedObject as? String, !capturing else { return }
+        if command == "show" { showEditor(); return }
+        if command == "hotkey" { setHotKey(sender.tag);return }
+        if editing && ["copy","paste","undo","redo"].contains(command) {
+            NSApp.sendAction(Selector(command + ":"), to: nil, from: sender)
+            return
+        }
+        switch command {
+        case "capture": capture()
+        case "open": openImage()
+        case "paste", "pasteImage": pasteImage()
+        default: send(command)
+        }
+    }
+
+    private func setupHotKey() {
+        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        let err = InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
+            DispatchQueue.main.async { (NSApp.delegate as? Snipurr)?.capture() }
+            return noErr
+        }, 1, &spec, nil, &handler)
+        if err == noErr { setHotKey(UserDefaults.standard.integer(forKey:"shortcut")) }
+        else { setHotKey(shortcuts.count) }
+    }
+
+    private func setHotKey(_ index: Int) {
+        if let k = key { UnregisterEventHotKey(k); key = nil }
+        let enabled = shortcuts.indices.contains(index)
+        if enabled {
+            let (_, code, mods) = shortcuts[index]
+            let id = EventHotKeyID(signature: OSType(0x534E5052), id: 1)
+            let result = RegisterEventHotKey(code, mods, id, GetApplicationEventTarget(), 0, &key)
+            if result != noErr {
+                setHotKey(shortcuts.count)
+                alert("Shortcut unavailable", "Choose another under Snipurr → Capture Shortcut.")
+                return
+            }
+        }
+        UserDefaults.standard.set(index,forKey:"shortcut")
+        for option in shortcutMenu.items { option.state = option.tag == index ? .on : .off }
+        let label = enabled ? shortcuts[index].0 : "⌘N in app"
+        status.menu?.items.first?.title = enabled ? "New Capture    " + label : "New Capture"
+        send("shortcut",label)
+    }
+
+    private func alert(_ title: String, _ message: String) {
+        let a = NSAlert()
+        a.messageText = title
+        a.informativeText = message
+        a.runModal()
+    }
+
+    private func canReplace() -> Bool {
+        if !unsaved { return true }
+        showEditor()
+        let a = NSAlert()
+        a.messageText = "Discard the current edit?"
+        a.informativeText = "Use Copy or Save PNG first to keep it."
+        a.addButton(withTitle:"Keep editing")
+        a.addButton(withTitle:"Discard")
+        return a.runModal() == .alertSecondButtonReturn
+    }
+
+    private func capture() {
+        guard ready, !capturing, !runningTest, canReplace() else { return }
+        if !CGPreflightScreenCaptureAccess() && !CGRequestScreenCaptureAccess() {
+            showEditor()
+            let a = NSAlert()
+            a.messageText = "Allow Snipurr to capture your screen"
+            a.informativeText = "Enable Snipurr under Privacy & Security → Screen Recording (or Screen & System Audio Recording), then quit and reopen the app. You can still open or paste images."
+            a.addButton(withTitle: "Open System Settings")
+            a.addButton(withTitle: "Later")
+            if a.runModal() == .alertFirstButtonReturn,
+               let url = URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+                NSWorkspace.shared.open(url)
+            }
+            return
+        }
+        let showOnCancel = NSApp.isActive && window.isVisible
+        capturing = true
+        NSApp.hide(nil)
+        // Let the window server finish hiding the editor before freezing the screen.
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.18) {
+            DispatchQueue.global(qos:.userInitiated).async {
+                let result = Self.interactivePNG()
+                DispatchQueue.main.async {
+                    self.capturing = false
+                    switch result {
+                    case .success(let png):
+                        if let png = png { self.loadPNG(png) }
+                        else if showOnCancel { self.showEditor() }
+                    case .failure(let error):
+                        self.showEditor()
+                        self.alert("Couldn’t capture",error.localizedDescription)
+                    }
+                }
+            }
+        }
+    }
+
+    nonisolated private static func interactivePNG() -> Result<Data?,Error> {
+        let files = FileManager.default
+        let dir = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        do {
+            try files.createDirectory(at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions:0o700])
+            defer { try? files.removeItem(at: dir) }
+            let url = dir.appendingPathComponent("Selection.png")
+            let tool = Process()
+            tool.executableURL = URL(fileURLWithPath:"/usr/sbin/screencapture")
+            tool.arguments = ["-i","-x","-t","png",url.path]
+            try tool.run()
+            tool.waitUntilExit()
+            guard files.fileExists(atPath:url.path) else { return .success(nil) }
+            return .success(try Data(contentsOf:url))
+        } catch { return .failure(error) }
+    }
+
+    private func openImage() {
+        guard ready, !capturing else { return }
+        showEditor()
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.png,.jpeg,.heic,.tiff,.webP]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url, canReplace() else { return }
+        guard let image = NSImage(contentsOf:url) else { alert("Can’t open image", "Choose a different image file.");return }
+        importImage(image)
+    }
+
+    private func pasteImage() {
+        guard ready, !capturing else { return }
+        showEditor()
+        guard let image = NSImage(pasteboard:.general) else { send("notice","Copy an image first.");return }
+        if canReplace() { importImage(image) }
+    }
+
+    private func importImage(_ image: NSImage) {
+        guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data:tiff),
+              let png = rep.representation(using:.png,properties:[:]) else {
+            alert("Couldn’t read image","Try a PNG or JPEG.");return
+        }
+        loadPNG(png)
+    }
+
+    private func loadPNG(_ png: Data) {
+        showEditor()
+        send("image",png.base64EncodedString())
+    }
+
+    private func send(_ kind: String, _ payload: Any = "") {
+        guard ready else { return }
+        web.callAsyncJavaScript("return await window.snip.receive(kind, payload)",
+            arguments: ["kind":kind, "payload":payload], in:nil, in:.page) { result in
+            if case .failure(let error) = result {
+                if self.runningTest { self.finishTest(false,error.localizedDescription) }
+                else { self.alert("Editor error", error.localizedDescription) }
+            }
+        }
+    }
+
+    private func export(_ command: String, _ encoded: String) {
+        guard let png = Data(base64Encoded:encoded),
+              let bitmap = NSBitmapImageRep(data:png) else { send("notice","Couldn’t read the rendered PNG.");return }
+        if command == "save" {
+            let panel = NSSavePanel()
+            panel.allowedContentTypes = [.png]
+            panel.nameFieldStringValue = "Snipurr.png"
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            do { try png.write(to:url,options:.atomic);send("done","Saved PNG") }
+            catch { alert("Couldn’t save PNG",error.localizedDescription) }
+        } else {
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            guard pb.setData(png,forType:.png) else { send("notice","Clipboard unavailable.");return }
+            if let tiff=bitmap.tiffRepresentation { pb.setData(tiff,forType:.tiff) }
+            send("done","Copied to clipboard")
+            if command == "copyHide" { NSApp.hide(nil) }
+        }
+    }
+
+    private func finishTest(_ ok: Bool,_ message: String) -> Never {
+        print(message)
+        exit(ok ? 0 : 1)
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, message.webView === web,
+              let body = message.body as? [String:Any], let kind=body["kind"] as? String else { return }
+        let value = body["value"] as? String ?? ""
+        if kind == "ready" {
+            ready = true
+            if runningTest { send("selfTest");return }
+            send("fonts",NSFontManager.shared.availableFontFamilies.sorted())
+            let index=UserDefaults.standard.integer(forKey:"shortcut")
+            send("shortcut",shortcuts.indices.contains(index) ? shortcuts[index].0 : "⌘N in app")
+            return
+        }
+        if runningTest {
+            if kind=="testFailed" { finishTest(false,value) }
+            if kind=="testPNG" {
+                guard let data=Data(base64Encoded:value), let rep=NSBitmapImageRep(data:data),
+                      rep.pixelsWide==320, rep.pixelsHigh==180 else { finishTest(false,"Bad WebKit PNG") }
+                finishTest(true,"PASS — native bridge, WebKit rendering and PNG dimensions")
+            }
+            return
+        }
+        switch kind {
+        case "editing": editing = value=="yes"
+        case "dirty": unsaved = value=="yes"
+        case "capture": capture()
+        case "open": openImage()
+        case "paste": pasteImage()
+        case "sample": if canReplace() { send("sample") }
+        case "copy","copyHide","save": export(kind,value)
+        default: break
+        }
+    }
+}
+
+let app = NSApplication.shared
+let delegate = Snipurr()
+app.setActivationPolicy(CommandLine.arguments.contains("--self-test") ? .accessory : .regular)
+app.delegate = delegate
+app.run()

@@ -1,0 +1,21 @@
+name: Mac build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  universal:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make test
+      - run: |
+          ditto -c -k --sequesterRsrc --keepParent build/Snipurr.app build/Snipurr.zip
+          shasum -a 256 build/Snipurr.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Snipurr-universal
+          path: build/Snipurr.zip
+          if-no-files-found: error

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<title>Snipurr</title>
+<link rel="stylesheet" href="style.css">
+<script src="art.js" defer></script><script src="editor.js" defer></script>
+</head>
+<body>
+<header>
+<div class="brand"><img src="cat.svg" alt=""><b>Snipurr</b></div>
+<button id="new" class="capture" data-icon="capture">Capture <kbd id="shortcut">⇧⌘2</kbd></button>
+<button id="open" data-icon="open" title="Open an image (⌘O)">Open</button>
+<button id="paste" data-icon="paste" title="Paste image (⌘V)">Paste</button>
+<div class="spacer"></div>
+<div class="editingOnly group">
+<button id="undo" class="icon" data-icon="undo" aria-label="Undo" title="Undo (⌘Z)"></button>
+<button id="redo" class="icon" data-icon="redo" aria-label="Redo" title="Redo (⇧⌘Z)"></button>
+<i></i>
+<button id="save" data-icon="save" title="Save PNG (⌘S)">Save</button>
+<div class="split"><button id="copy" data-icon="copy" title="Copy image (⌘C)">Copy</button><button id="more" class="icon" data-icon="down" aria-label="More copy options" aria-expanded="false"></button>
+<div id="copyMenu" hidden><button id="copyHide">Copy &amp; hide <kbd>⇧⌘C</kbd></button></div></div>
+</div>
+</header>
+<main>
+<section id="welcome">
+<div class="landing">
+<div class="print"><canvas id="preview" width="800" height="530" role="img" aria-label="A pink arrow pointing to a little pixel cat above the city"></canvas></div>
+<div class="intro">
+<div class="eyebrow"><span>✦</span> THE SCREEN IS YOURS</div>
+<h1>Spot it.<br>Point it <em>out.</em></h1>
+<p>Drag a region, add a little attitude and copy it straight into chat.</p>
+<button id="start" class="capture" data-icon="capture">Capture a region</button>
+<button id="demo">Try a sample <span>↗</span></button>
+</div>
+</div></section>
+<aside class="editingOnly" id="tools" role="toolbar" aria-label="Annotation tools" aria-orientation="vertical"></aside>
+<section id="workspace" class="editingOnly">
+<div id="scroll">
+<div id="mat">
+<div id="paper">
+<canvas id="art" aria-label="Screenshot with annotations"></canvas>
+<canvas id="glass" role="img" aria-label="Annotation workspace"></canvas>
+<textarea id="typing" aria-label="Annotation text" spellcheck="false" maxlength="3000" wrap="off" hidden></textarea>
+</div></div></div>
+<div class="options" id="options">
+<strong id="toolName">Arrow</strong>
+<div id="colors" class="group"></div>
+<label id="custom" title="Custom ink color"><input type="color" id="customColor" aria-label="Custom ink color" value="#ff469b"></label>
+<i id="divider"></i>
+<select id="font" aria-label="Font"></select>
+<label id="weight">Size <input type="range" id="size" min="1" max="32" value="7" aria-label="Size"><output id="px" for="size"></output></label>
+<button id="chip" aria-pressed="false" title="Filled text background">Label</button>
+<button id="remove" data-icon="trash" class="icon" title="Delete selected annotation" aria-label="Delete"></button>
+<span id="tip"></span>
+</div></section>
+</main>
+<footer><span id="status"><b>●</b> Local only</span><div class="spacer"></div>
+<div class="editingOnly group"><span id="dimensions"></span><i></i>
+<button class="icon" data-icon="minus" id="zoomOut" aria-label="Zoom out"></button>
+<button id="fit" title="Fit to window (⌘0)">Fit</button>
+<button class="icon" data-icon="plus" id="zoomIn" aria-label="Zoom in"></button>
+</div>
+<button id="help" data-icon="keys">Shortcuts</button></footer>
+<div id="notice" role="status" hidden></div>
+<dialog id="guide"><form method="dialog"><button aria-label="Close shortcuts" class="icon" data-icon="close"> </button></form>
+<h2>Quick keys</h2><div id="keyList"></div>
+<p>Space switches between a region and a window while capturing. Esc cancels.</p>
+<p>Change the global shortcut in Snipurr → Capture Shortcut. Press Enter to finish text or Shift + Enter for a new line.</p></dialog>
+</body></html>
