@@ -114,10 +114,7 @@ function closeStudio(focus=false){
   // The native colour panel can keep sending events after the picker closes.
   // Retire this particular well before hiding it or changing the selection.
   const well=$('edgeColor');
-  if(well){
-    well.oninput=well.onchange=null;
-    finishStyle(well);
-  }
+  if(well)well.oninput=well.onchange=null;
   $('studio').hidden=true;$('stylePicker').setAttribute('aria-expanded','false');
   if(focus)$('stylePicker').focus({preventScroll:true});
 }
@@ -234,21 +231,27 @@ function positionStudio(){
      left<pop.right+8 && right>pop.left-8 && box.right-right>left-box.left)
     panel.classList.add('onRight');
 }
+// The floating macOS colour panel can delay 'change' until after dismissal.
+// Record the displayed colour without waiting for that event.
+function dismissStudio(focus=false){
+  if(!$('studio').hidden)finishStyle();
+  closeStudio(focus);
+}
 function toggleStudio(){
-  if(!$('studio').hidden){closeStudio(true);return}
+  if(!$('studio').hidden){dismissStudio(true);return}
   if(!Looks.list[markKind()])return;
   fillStudio();$('studio').hidden=false;$('stylePicker').setAttribute('aria-expanded','true');
   positionStudio();
   $('looks').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
 }
 $('stylePicker').onclick=toggleStudio;
-$('closeStudio').onclick=()=>closeStudio(true);
+$('closeStudio').onclick=()=>dismissStudio(true);
 document.addEventListener('pointerdown',e=>{
   if(e.target!==pendingStyle)finishStyle();
-  if(!e.target.closest('#studio,#stylePicker'))closeStudio();
+  if(!e.target.closest('#studio,#stylePicker'))dismissStudio();
 },true);
 document.addEventListener('focusin',e=>{
-  if(!e.target.closest('#studio,#stylePicker'))closeStudio();
+  if(!e.target.closest('#studio,#stylePicker'))dismissStudio();
 });
 function nextNumber(){
   return doc.marks.reduce((max,m)=>m.kind==='stamp'&&m.style==='number'?Math.max(max,m.number||0):max,0)+1;
@@ -418,7 +421,7 @@ function undo(n){
   layout();sync();
 }
 function choose(name){
-  closeStudio();cancelGesture();finishText();finishStyle();cropTarget=null;
+  dismissStudio();cancelGesture();finishText();finishStyle();cropTarget=null;
   // Crop is a detour: afterwards the tool you were holding comes back.
   if(name==='crop'&&tool!=='crop')beforeCrop=tool;
   tool=name;selected=-1;sync();overlay();
@@ -853,7 +856,7 @@ document.addEventListener('keydown',e=>{
   if(typing||$('guide').open||$('growDialog').open||e.isComposing)return;
   if(e.key==='Escape'&&!$('imageMenu').hidden){imageMenu(false);$('images').focus();return}
   if(e.key==='Escape'&&tool==='crop'){choose(beforeCrop);return}
-  if(e.key==='Escape'&&!$('studio').hidden){closeStudio(true);return}
+  if(e.key==='Escape'&&!$('studio').hidden){dismissStudio(true);return}
   if(e.key==='Escape'){menu(false);cancelGesture();selected=-1;sync();overlay();return}
   if(!doc||e.metaKey||e.ctrlKey||e.altKey||gesture)return;
   if(e.key.toLowerCase()==='i'){e.preventDefault();imageMenu($('imageMenu').hidden);return}

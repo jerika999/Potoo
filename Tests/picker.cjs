@@ -25,15 +25,16 @@ module.exports=async function picker(p){
       }
     });
   }
-  for(const close of ['Escape','outside','undo']){
+  for(const close of ['button','outside','tool','undo']){
     await write(50);
     const original=await pixels();
     assert.ok(original!==blank);
     await dragColour();
     const changed=await pixels();
     assert.ok(changed!==original);
-    if(close==='Escape')await key('Escape');
+    if(close==='button')await p.click('#closeStudio');
     if(close==='outside')await p.click('.brand');
+    if(close==='tool')await key('a');
     await receive('undo');
     const restored=await pixels();
     assert.ok(restored!==blank,close+' removed the text');

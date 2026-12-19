@@ -118,6 +118,23 @@ async function main(){
     assert.equal(await $('#studio').isHidden(),true);
     await receive('undo');assert.ok(edged===await image());
     await receive('redo');assert.ok(bare===await image());
+    // Closing the picker in the middle of a colour pick (the well has sent `input` but not yet
+    // `change`, as with a floating colour panel still open) must seal the pick as one undo step.
+    await p.keyboard.press('t');
+    await p.mouse.click(spot.x+.2*spot.width,spot.y+.75*spot.height);
+    await $('#typing').fill('pick');await p.keyboard.press('Enter');
+    const typed=await image();
+    await p.keyboard.press('f');
+    await $('#edgeColor').evaluate(el=>{el.value='#00ddff';el.dispatchEvent(new Event('input',{bubbles:true}))});
+    const picked=await image();assert.ok(typed!==picked);
+    await p.keyboard.press('Escape');
+    assert.equal(await $('#studio').isHidden(),true);
+    await receive('undo');assert.ok(typed===await image(),'one undo takes back the edge and nothing else');
+    await receive('redo');assert.ok(picked===await image());
+    await receive('undo');await receive('undo');assert.ok(bare===await image());
+    // leave the default edge as the steps below expect it (None), with nothing selected
+    await p.keyboard.press('t');await p.keyboard.press('f');await $('#edges [data-edge=none]').click();
+    assert.ok(bare===await image());
     // A custom edge must affect exported pixels, not just the preview. Start on
     // a known background so nothing else in the PNG has the test colour.
     await p.setViewportSize({width:820,height:520});
