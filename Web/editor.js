@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const native=window.webkit?.messageHandlers?.potoo;
+const native=window.potooPortable||window.webkit?.messageHandlers?.potoo;
 function post(kind,value=''){native?.postMessage({kind,value})}
 const paths={
   capture:'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M12 8v8M8 12h8',
@@ -354,6 +354,7 @@ function remove(){
 function init(source){
   const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height;
   if(!w||!h||w*h>48000000||Math.max(w,h)>16384)throw Error('Use an image up to 48 MP and 16,384 px per side.');
+  if(typing)finishText(true);
   image=source;gesture=null;selected=-1;tool='arrow';zoom=1;
   doc={frame:{x:0,y:0,w,h},marks:[]};index=-1;historyList=[];saved=JSON.stringify(doc);
   const factor=Math.min(3,Math.max(.5,Math.max(w/1100,h/700)));

@@ -1,10 +1,15 @@
 # Potoo
 
-A tiny macOS screenshot editor with a neon pen and a rooftop cat. Capture, point, type, copy.
+A tiny screenshot editor with a neon pen, a big-eyed night bird and a rooftop cat. Capture, point, type, copy.
 
 ![A pink arrow and an outlined caption in the Potoo editor](Art/editor.png)
 
-## Run from source
+## Get the preview
+
+- **Mac** · [Download Potoo for Apple silicon or Intel](https://github.com/jerika999/Potoo/releases/download/v0.1.0/Potoo.zip). Unzip and move Potoo into Applications. This early build is ad hoc signed, without Apple notarization. If macOS blocks it, use the source build below.
+- **Windows** · [Download the standalone editor](https://github.com/jerika999/Potoo/releases/download/v0.1.0/Potoo-Windows.html). Save the HTML file, open it in Edge or Chrome, press **Win + Shift + S** to snip, then **Ctrl + V** in the editor. Use **Ctrl + C** to copy or **Ctrl + S** to download a PNG. Capture and clipboard history are handled by Windows. This portable edition has no background process or global shortcut of its own.
+
+## Run from source on macOS
 
 Install Apple's Command Line Tools if needed with `xcode-select --install`. In Terminal on a Mac with macOS 13 or newer:
 
@@ -16,7 +21,7 @@ make install
 
 This builds a universal app for Apple silicon and Intel, signs it locally with an ad hoc signature, copies it to your user Applications folder and opens it. No npm, package manager or account is needed. For development, `make run` opens the build in place. Quit a running copy before installing a new one.
 
-## The first minute
+## The first minute on Mac
 
 1. Choose **Try a sample** to meet the cat. You can edit, copy and save without screen access.
 2. Press **⇧⌘2** from any app. Drag a region, or press Space to select a window. Esc cancels. The first time, allow Potoo under System Settings → Privacy & Security → Screen Recording or Screen & System Audio Recording. Quit and reopen if prompted.
@@ -27,7 +32,7 @@ Change the shortcut or switch it off in **Potoo → Capture Shortcut**. Closing 
 
 | Key | Tool |
 | --- | --- |
-| V | Select, move or resize a mark |
+| V | Select or move a mark. Drag handles to resize arrows, shapes or covers |
 | A | Arrow |
 | T | Text with an outline or filled label |
 | R / E | Rectangle / ellipse. Hold Shift while drawing for a square or circle |
@@ -48,7 +53,7 @@ Use Cover on sensitive details and check the flattened result before sharing it.
 
 ## Development
 
-Run `make test` for a universal build and an offline WebKit smoke test using synthetic pixels. The macOS workflow does this on pushes and pull requests. No screen permission, real screenshot or clipboard access is needed by the smoke test.
+Run `make test` for a universal build and an offline WebKit smoke test using synthetic pixels. The macOS workflow does this on pushes and pull requests. No screen permission, real screenshot or clipboard access is needed by the smoke test. For Windows, `node scripts/portable.cjs` packages the same editor as `build/Potoo-Windows.html`. With Playwright and Edge available in PowerShell, set `$env:BROWSER_CHANNEL='msedge'` and run `node Tests/portable.cjs` to check it.
 
 For the browser interaction tests, use Node 22 or newer and a local Playwright installation. These development dependencies aren't bundled in the app.
 
