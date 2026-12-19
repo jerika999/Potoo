@@ -9,6 +9,46 @@ private let shortcuts: [(String, UInt32, UInt32)] = [
     ("⇧⌘1", UInt32(kVK_ANSI_1), UInt32(cmdKey | shiftKey))
 ]
 
+/// The app's own bird at menu-bar size: its stepped silhouette, two hollow eyes, pupils with square
+/// glints and a small beak. Coordinates are the units of Web/potoo.svg, scaled by a sixth.
+/// Drawn as a template image, so only the alpha matters and macOS tints it for a light or dark bar.
+func menuBarBird() -> NSImage {
+    NSImage(size: NSSize(width: 20, height: 18), flipped: true) { _ in
+        guard let context = NSGraphicsContext.current else { return false }
+        let s = 1.0 / 6.0
+        func at(_ x: Double, _ y: Double) -> NSPoint { NSPoint(x: x * s, y: (y - 9) * s + 0.9) }
+        func disc(_ x: Double, _ radius: Double) -> NSBezierPath {
+            let c = at(x, 52)
+            return NSBezierPath(ovalIn: NSRect(x: c.x - radius * s, y: c.y - radius * s, width: 2 * radius * s, height: 2 * radius * s))
+        }
+        func shape(_ points: [(Double, Double)]) -> NSBezierPath {
+            let path = NSBezierPath()
+            path.move(to: at(points[0].0, points[0].1))
+            for (x, y) in points.dropFirst() { path.line(to: at(x, y)) }
+            path.close()
+            return path
+        }
+        NSColor.black.set()
+        shape([(12,96),(12,70),(6,70),(6,42),(12,42),(12,30),(19,30),(19,21),(29,21),(29,15),(42,15),(42,9),(78,9),(78,15),
+               (91,15),(91,21),(101,21),(101,30),(108,30),(108,42),(114,42),(114,70),(108,70),(108,96),(99,96),(99,106),
+               (21,106),(21,96)]).fill()
+        context.compositingOperation = .destinationOut      // the eyes and the beak are holes in the bird
+        disc(35, 23).fill()
+        disc(85, 23).fill()
+        shape([(50,80),(70,80),(60,92)]).fill()
+        context.compositingOperation = .sourceOver
+        disc(39, 15).fill()
+        disc(81, 15).fill()
+        context.compositingOperation = .destinationOut      // a square glint in each pupil
+        for x in [31.0, 74.0] {
+            let corner = at(x, 39)
+            NSBezierPath(rect: NSRect(x: corner.x, y: corner.y, width: 10 * s, height: 10 * s)).fill()
+        }
+        context.compositingOperation = .sourceOver
+        return true
+    }
+}
+
 final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler, WKNavigationDelegate {
     private var window: NSWindow!
     private var web: WKWebView!
@@ -143,27 +183,7 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         NSApp.mainMenu = bar
 
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        let badge = NSImage(size: NSSize(width: 20, height: 18), flipped: false) { _ in
-            NSColor.black.set()
-            for x in [0.5, 10.5] {
-                let eye = NSBezierPath(ovalIn: NSRect(x:x+0.9, y:5, width:7.2, height:7.2))
-                eye.lineWidth=1.5
-                eye.stroke()
-                NSBezierPath(ovalIn:NSRect(x:x+3.1,y:7,width:3.3,height:3.3)).fill()
-            }
-            let brow = NSBezierPath()
-            brow.move(to: NSPoint(x:2,y:13))
-            brow.curve(to:NSPoint(x:18,y:13), controlPoint1:NSPoint(x:6,y:17), controlPoint2:NSPoint(x:14,y:17))
-            brow.lineWidth=1.5
-            brow.stroke()
-            let beak = NSBezierPath()
-            beak.move(to:NSPoint(x:6,y:4))
-            beak.line(to:NSPoint(x:14,y:4))
-            beak.line(to:NSPoint(x:10,y:1))
-            beak.close()
-            beak.fill()
-            return true
-        }
+        let badge = menuBarBird()
         badge.isTemplate = true
         badge.accessibilityDescription = "Potoo"
         status.button?.image = badge
