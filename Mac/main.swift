@@ -11,41 +11,35 @@ private let shortcuts: [(String, UInt32, UInt32)] = [
     ("⇧⌘1", UInt32(kVK_ANSI_1), UInt32(cmdKey | shiftKey))
 ]
 
-/// The app's own bird at menu-bar size: its stepped silhouette, two hollow eyes, pupils with square
-/// glints and a small beak. Coordinates are the units of Web/potoo.svg, scaled by a sixth.
+/// The app icon's bird at menu-bar size: a round head, a scalloped hem of feathers, two hollow eyes,
+/// pupils with square catchlights and a small beak. Coordinates are points in a 20 x 18 image, y down.
 /// Drawn as a template image, so only the alpha matters and macOS tints it for a light or dark bar.
 func menuBarBird() -> NSImage {
     NSImage(size: NSSize(width: 20, height: 18), flipped: true) { _ in
         guard let context = NSGraphicsContext.current else { return false }
-        let s = 1.0 / 6.0
-        func at(_ x: Double, _ y: Double) -> NSPoint { NSPoint(x: x * s, y: (y - 9) * s + 0.9) }
-        func disc(_ x: Double, _ radius: Double) -> NSBezierPath {
-            let c = at(x, 52)
-            return NSBezierPath(ovalIn: NSRect(x: c.x - radius * s, y: c.y - radius * s, width: 2 * radius * s, height: 2 * radius * s))
-        }
-        func shape(_ points: [(Double, Double)]) -> NSBezierPath {
-            let path = NSBezierPath()
-            path.move(to: at(points[0].0, points[0].1))
-            for (x, y) in points.dropFirst() { path.line(to: at(x, y)) }
-            path.close()
-            return path
+        func disc(_ x: Double, _ y: Double, _ radius: Double) -> NSBezierPath {
+            NSBezierPath(ovalIn: NSRect(x: x - radius, y: y - radius, width: 2 * radius, height: 2 * radius))
         }
         NSColor.black.set()
-        shape([(12,96),(12,70),(6,70),(6,42),(12,42),(12,30),(19,30),(19,21),(29,21),(29,15),(42,15),(42,9),(78,9),(78,15),
-               (91,15),(91,21),(101,21),(101,30),(108,30),(108,42),(114,42),(114,70),(108,70),(108,96),(99,96),(99,106),
-               (21,106),(21,96)]).fill()
-        context.compositingOperation = .destinationOut      // the eyes and the beak are holes in the bird
-        disc(35, 23).fill()
-        disc(85, 23).fill()
-        shape([(50,80),(70,80),(60,92)]).fill()
-        context.compositingOperation = .sourceOver
-        disc(39, 15).fill()
-        disc(81, 15).fill()
-        context.compositingOperation = .destinationOut      // a square glint in each pupil
-        for x in [31.0, 74.0] {
-            let corner = at(x, 39)
-            NSBezierPath(rect: NSRect(x: corner.x, y: corner.y, width: 10 * s, height: 10 * s)).fill()
+        NSBezierPath(ovalIn: NSRect(x: 1.5, y: 0.6, width: 17, height: 15)).fill()
+        for degrees in stride(from: 30.0, through: 150.0, by: 20.0) {      // the hem: seven small tufts along the lower edge
+            let angle = degrees * Double.pi / 180
+            disc(10 + 7.7 * cos(angle), 8.1 + 6.7 * sin(angle), 1.5).fill()
         }
+        context.compositingOperation = .destinationOut                    // the eyes and the beak are holes in the bird
+        disc(5.8, 7.4, 3.9).fill()
+        disc(14.2, 7.4, 3.9).fill()
+        let beak = NSBezierPath()
+        beak.move(to: NSPoint(x: 8.6, y: 11.6))
+        beak.line(to: NSPoint(x: 11.4, y: 11.6))
+        beak.line(to: NSPoint(x: 10, y: 13.6))
+        beak.close()
+        beak.fill()
+        context.compositingOperation = .sourceOver
+        disc(6.15, 7.6, 2.65).fill()
+        disc(13.85, 7.6, 2.65).fill()
+        context.compositingOperation = .destinationOut                    // a square catchlight in each pupil
+        for x in [4.6, 12.3] { NSBezierPath(rect: NSRect(x: x, y: 5.8, width: 1.7, height: 1.7)).fill() }
         context.compositingOperation = .sourceOver
         return true
     }
