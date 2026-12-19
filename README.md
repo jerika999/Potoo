@@ -8,8 +8,15 @@ A tiny screenshot editor with a neon pen, a big-eyed night bird and a rooftop ca
 
 ## Get the preview
 
-- **Mac** · [Download Potoo for Apple silicon or Intel](https://github.com/jerika999/Potoo/releases/download/v0.2.2/Potoo.zip). Unzip and move Potoo into Applications. This early build is ad hoc signed, without Apple notarization. If macOS blocks it, use the source build below.
-- **Windows** · [Download the standalone editor](https://github.com/jerika999/Potoo/releases/download/v0.2.2/Potoo-Windows.html). Save the HTML file, open it in Edge or Chrome, press **Win + Shift + S** to snip, then **Ctrl + V** in the editor. Use **Ctrl + C** to copy or **Ctrl + S** to download a PNG. Capture and clipboard history are handled by Windows. This portable edition has no background process or global shortcut of its own.
+- **Mac** · [Download Potoo for Apple silicon or Intel](https://github.com/jerika999/Potoo/releases/download/v0.2.3/Potoo.zip). Unzip and move Potoo into Applications. This early build is ad hoc signed, without Apple notarization. If macOS blocks it, use the source build below.
+- **Windows** · [Download the standalone editor](https://github.com/jerika999/Potoo/releases/download/v0.2.3/Potoo-Windows.html). Save the HTML file, open it in Edge or Chrome, press **Win + Shift + S** to snip, then **Ctrl + V** in the editor. Use **Ctrl + C** to copy or **Ctrl + S** to download a PNG. Capture and clipboard history are handled by Windows. This portable edition has no background process or global shortcut of its own.
+
+## Check for updates
+
+- **Mac** · Choose **Potoo → Check for Updates…** or use the menu-bar bird. The app checks [GitHub releases](https://github.com/jerika999/Potoo/releases) for a newer Mac build, including previews. Choose **Download ZIP…** to download in your browser. Save your edits, quit Potoo, unzip the new copy and replace the app in Applications.
+- **Windows** · Open **Help & updates** to see your version and follow the GitHub link. Compare versions, save any edits, then replace the old HTML with the new **Potoo-Windows.html** and reopen it.
+
+Editing and exporting work offline. Only an explicit Mac update check asks GitHub for public release information. The native app sends no images, filenames or account credentials. There are no background checks or automatic installs. Windows opens the releases page in your browser when you follow the link.
 
 ## Run from source on macOS
 
@@ -37,6 +44,8 @@ Change the shortcut or switch it off in **Potoo → Capture Shortcut**. Closing 
 **Press F** or open the sparkle button at the bottom. Pick a style from the previews. A style applies to the selected mark and future marks of that kind. Click a palette colour to switch the quick swatches between Arcade, After hours and Mochi. Press Esc to dismiss the picker.
 
 Try the **Stardust** or **Circuit** pen, a **Target** box, the **Spotlight** oval, or a **Glitch** text label. Use **S** to stamp a bird, heart or numbered step. Click for a single stamp or drag from its centre to size it.
+
+**Text outlines** · Pick **T** or select existing text. Finish typing with Return, then press **F** or click **Styles**. In **Edge**, choose **None** for bare letters, **Auto** for contrast, black, white or the rainbow swatch for a custom colour. The choice carries over to the next text. Turn **Label** on to set the background colour instead. Neon has its own glow.
 
 **Press I** for image layers and canvas controls.
 
@@ -76,7 +85,7 @@ On Windows, a cover only covers Potoo's copy, because Snipping Tool keeps the or
 
 ## Development
 
-The Mac build generates its icon set from `Art/icon.png`. To regenerate the [Windows shortcut icon](https://github.com/jerika999/Potoo/releases/download/v0.2.2/Potoo.ico) and browser tab art on Windows, run `pwsh -File scripts/windows-icon.ps1` before building the portable edition.
+The Mac build generates its icon set from `Art/icon.png`. To regenerate the [Windows shortcut icon](https://github.com/jerika999/Potoo/releases/download/v0.2.3/Potoo.ico) and browser tab art on Windows, run `pwsh -File scripts/windows-icon.ps1` before building the portable edition.
 
 Run `make test` for a universal build and an offline WebKit smoke test using synthetic pixels. The macOS workflow does this on pushes and pull requests. No screen permission, real screenshot or clipboard access is needed by the smoke test. For Windows, `node scripts/portable.cjs` packages the same editor as `build/Potoo-Windows.html`. With Playwright and Edge available in PowerShell, set `$env:BROWSER_CHANNEL='msedge'` and run `node Tests/portable.cjs` to check it.
 

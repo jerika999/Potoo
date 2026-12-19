@@ -113,6 +113,7 @@ aside button[aria-pressed=true]:after{content:"";background:#fd75c4;width:3px;he
 .chevron{margin-left:auto;padding-top:4px}
 #studio,#imageMenu{position:absolute;z-index:9;background:#201d30;border:1px solid #50456b;box-shadow:0 16px 36px #06041580,0 0 0 4px #100c1e44;border-radius:16px;padding:12px}
 #studio{left:13px;bottom:calc(100% + 6px);width:388px;max-height:calc(100vh - 152px);overflow:auto}
+#studio.onRight{left:auto;right:13px}
 .studioTop{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 7px 5px}
 .studioTop strong::before{content:"✦";color:#81ffcd;margin-right:9px}
 #looks{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
@@ -125,6 +126,8 @@ aside button[aria-pressed=true]:after{content:"";background:#fd75c4;width:3px;he
 #edges button{font-size:12px;font-weight:500;min-height:28px;padding:0 11px;border-radius:9px;background:#151323;color:#ccc6de;border:1px solid #363248}
 #edges button:hover{background:#383147;border-color:#8980a9}
 #edges button[aria-pressed=true]{background:#332141;border-color:#ff7cc9;color:#ffd7f4}
+#edges .swatch{width:23px;min-height:23px;height:23px;padding:0;border-radius:50%;border:none}
+#edges label:focus-within{outline:2px solid var(--mint);outline-offset:2px}
 #edges label{width:23px;height:23px;border-radius:50%;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff38;background:conic-gradient(#ff4299,#ffdb56,#70ffdf,#ad8bff,#ff4299)}
 #edges label.active{outline:2px solid white;outline-offset:2px}
 #edges input{opacity:0;width:100%;height:100%;border:0;padding:0;cursor:pointer}

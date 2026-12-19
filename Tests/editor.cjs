@@ -114,8 +114,59 @@ async function main(){
     assert.equal(await $('#edges [data-edge=auto]').getAttribute('aria-pressed'),'true');
     await $('#edges [data-edge=none]').click();
     assert.ok(edged!==await image());
+    const bare=await image();
     assert.equal(await $('#studio').isHidden(),true);
     await receive('undo');assert.ok(edged===await image());
+    await receive('redo');assert.ok(bare===await image());
+    // A custom edge must affect exported pixels, not just the preview. Start on
+    // a known background so nothing else in the PNG has the test colour.
+    await p.setViewportSize({width:820,height:520});
+    await p.evaluate(async()=>{
+      const a=document.createElement('canvas');a.width=600;a.height=300;
+      await snip.receive('image',{place:'replace',png:a.toDataURL().split(',')[1]});
+    });
+    await p.keyboard.press('t');
+    const write=async x=>{
+      await $('#glass').click({position:{x,y:100}});
+      await $('#typing').fill('Hi');await p.keyboard.press('Enter');
+    };
+    await write(70);
+    const countColour=async()=>{
+      await receive('save');
+      return p.evaluate(async()=>{
+        const img=new Image();
+        img.src='data:image/png;base64,'+window.packets.filter(m=>m.kind==='save').at(-1).value;
+        await img.decode();
+        const a=document.createElement('canvas');a.width=img.width;a.height=img.height;
+        const g=a.getContext('2d');g.drawImage(img,0,0);
+        const px=g.getImageData(0,0,a.width,a.height).data;
+        let count=0;
+        for(let i=0;i<px.length;i+=4)if(px[i]<10&&px[i+1]>245&&px[i+2]<10&&px[i+3]>200)count++;
+        return count;
+      });
+    };
+    assert.equal(await countColour(),0);
+    await p.keyboard.press('f');
+    assert.equal(await $('[data-edge=none]').getAttribute('aria-pressed'),'true');
+    const halfway=await $('#glass').evaluate(el=>el.getBoundingClientRect().left+el.clientWidth/2);
+    assert.ok((await $('#studio').boundingBox()).x>halfway-40,'picker moved away from left text');
+    await $('#edgeColor').evaluate(el=>{
+      el.value='#00ff00';
+      for(const kind of ['input','change'])el.dispatchEvent(new Event(kind,{bubbles:true}));
+    });
+    await p.keyboard.press('Escape');
+    const green=await countColour();assert.ok(green>0,'custom edge in PNG');
+    await receive('undo');assert.equal(await countColour(),0);
+    await receive('redo');assert.equal(await countColour(),green);
+    await write(470);assert.ok(await countColour()>green,'edge carries to next text');
+    await p.keyboard.press('f');
+    assert.ok((await $('#studio').boundingBox()).x<halfway-100,'picker moved away from right text');
+    await $('[data-finish=laser]').click();await p.keyboard.press('f');
+    assert.equal(await $('#edges').isHidden(),true);
+    await p.keyboard.press('Escape');await $('#chip').click();await p.keyboard.press('f');
+    assert.equal(await $('#edges span').textContent(),'Label fill');
+    assert.equal(await $('[data-edge=none]').count(),0);
+    console.log('PASS: bare and custom text, PNG edge pixels, carry-over, undo/redo and picker placement.');
     await p.keyboard.press('Escape');await p.keyboard.press('t');
     await receive('selfTest');assert.deepEqual(await copyResult('testPNG'),{w:320,h:180,same:true});
     await receive('reset');

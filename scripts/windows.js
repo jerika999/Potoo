@@ -80,7 +80,7 @@
         if(/Capture in|Open \/ Paste|Copy \/ Copy/.test(row.textContent))row.remove();
       });
       document.querySelectorAll('#keyList kbd').forEach(k=>k.textContent=k.textContent.replaceAll('⌘','Ctrl'));
-      const notes=document.querySelectorAll('#guide p');
+      const notes=document.querySelectorAll('#guide p:not(#updates)');
       notes[0].textContent='Win + Shift + S to snip. Ctrl + V to paste, Ctrl + O to open, Ctrl + C to copy.';
       notes[1].textContent='Enter finishes a label. Shift + Enter adds a line. Windows controls capture and clipboard history.';
     }

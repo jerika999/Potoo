@@ -17,6 +17,14 @@ async function main(){
   }}));
   await p.goto(pathToFileURL(path.resolve(__dirname,'../build/Potoo-Windows.html')).href);
   assert.deepEqual(errors,[]);
+  await p.click('#help');
+  const release=p.locator('#updates a');
+  assert.ok(await release.isVisible());
+  assert.equal(await release.getAttribute('href'),'https://github.com/jerika999/Potoo/releases');
+  assert.equal(await release.getAttribute('target'),'_blank');
+  assert.equal(await release.getAttribute('rel'),'noopener noreferrer');
+  assert.match(await p.locator('#updates').textContent(),/^Potoo \d+\.\d+\.\d+/);
+  await p.keyboard.press('Escape');
   await p.click('#demo');
   await p.click('#copy');
   await p.waitForFunction(()=>window.fakeCopy>1000);
@@ -31,6 +39,12 @@ async function main(){
   await p.keyboard.press('t');
   await p.locator('#glass').click({position:{x:120,y:80}});
   await p.fill('#typing','Mew!');await p.keyboard.press('Enter');
+  const outlined=await p.locator('#art').evaluate(el=>el.toDataURL());
+  await p.keyboard.press('f');await p.click('[data-edge=none]');
+  const bare=await p.locator('#art').evaluate(el=>el.toDataURL());
+  assert.ok(outlined!==bare);
+  await p.keyboard.press('f');await p.click('[data-edge="#ffffff"]');
+  assert.ok(bare!==await p.locator('#art').evaluate(el=>el.toDataURL()));
   const [dl]=await Promise.all([p.waitForEvent('download'),p.keyboard.press('Control+s')]);
   const bytes=await require('node:fs/promises').readFile(await dl.path());
   assert.equal(dl.suggestedFilename(),'Potoo.png');

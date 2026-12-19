@@ -53,6 +53,7 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
     private var handler: EventHandlerRef?
     private var shortcutMenu = NSMenu(title: "Capture Shortcut")
     private var capturing = false
+    private var checkingUpdates = false
     private var editing = false
     private var unsaved = false
     private var ready = false
@@ -150,6 +151,7 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         }
         let app = submenu("Potoo")
         app.addItem(withTitle: "About Potoo", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        item(app, "Check for Updates…", "updates")
         let hk = NSMenuItem(title: "Capture Shortcut", action: nil, keyEquivalent: "")
         app.addItem(hk)
         hk.submenu = shortcutMenu
@@ -192,6 +194,7 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         item(menu,"Paste Image","pasteImage")
         item(menu,"Open Image…","open")
         menu.addItem(.separator())
+        item(menu,"Check for Updates…","updates")
         menu.addItem(withTitle:"Quit Potoo", action:#selector(NSApplication.terminate(_:)), keyEquivalent:"")
         status.menu = menu
     }
@@ -205,10 +208,49 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
             return
         }
         switch command {
+        case "updates": checkForUpdates()
         case "capture": capture()
         case "open": openImage()
         case "paste", "pasteImage": pasteImage()
         default: send(command)
+        }
+    }
+
+    private func checkForUpdates() {
+        guard !runningTest, !checkingUpdates, NSApp.modalWindow == nil,
+              let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+              let installed = PotooRelease(version) else { return }
+        checkingUpdates = true
+        showEditor()
+        send("notice", "Checking GitHub for updates…")
+        Task { @MainActor in
+            defer { self.checkingUpdates = false }
+            let latest = try? await PotooRelease.check()
+            // Never interrupt a snip or reopen a window the user has closed.
+            guard !self.capturing, self.window.isVisible, NSApp.modalWindow == nil else { return }
+            let panel = NSAlert()
+            let links: [URL]
+            if let latest, latest.isNewer(than: installed) {
+                panel.messageText = "Potoo \(latest.version) is available"
+                panel.informativeText = "You have \(version). Download the ZIP from GitHub in your browser. Save your work, quit Potoo, unzip the download and replace Potoo in Applications."
+                panel.addButton(withTitle: "Download ZIP…")
+                panel.addButton(withTitle: "Release Notes")
+                links = [latest.download, latest.notes]
+            } else if latest != nil {
+                panel.messageText = "You’re up to date"
+                panel.informativeText = "You have Potoo \(version). GitHub has no newer Mac build."
+                links = []
+            } else {
+                panel.messageText = "Couldn’t check for updates"
+                panel.informativeText = "You have Potoo \(version). Try again later or see the releases on GitHub."
+                panel.addButton(withTitle: "Open GitHub…")
+                links = [PotooRelease.releases]
+            }
+            panel.addButton(withTitle: links.isEmpty ? "OK" : "Later").keyEquivalent = "\u{1b}"
+            let choice = panel.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+            if links.indices.contains(choice), !NSWorkspace.shared.open(links[choice]) {
+                self.alert("Couldn’t open your browser", PotooRelease.releases.absoluteString)
+            }
         }
     }
 

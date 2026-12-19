@@ -120,7 +120,8 @@ function previewLook(canvas,kind,style,color){
   const frame={x:0,y:0,w:102,h:50};
   const demo={kind,style,color,size:4,a:{x:22,y:9},b:{x:80,y:41}};
   if(kind==='arrow'){demo.a={x:15,y:40};demo.b={x:87,y:10};demo.size=5}
-  if(kind==='text')Object.assign(demo,{size:27,text:'Aa',font:fonts[0][1],a:{x:31,y:9}});
+  if(kind==='text')Object.assign(demo,{size:27,text:'Aa',font:fonts[0][1],a:{x:31,y:9},
+    chip:current()?.chip??defaults.chip,edge:current()?.edge??defaults.edge});
   if(kind==='stamp')Object.assign(demo,{a:{x:51,y:25},size:44,number:1});
   if(kind==='ink'){
     demo.pts=Array.from({length:73},(_,i)=>({x:i+15,y:25-Math.sin(i/10)*10}));
@@ -154,25 +155,42 @@ function fillStudio(){
     };
     $('looks').append(b);
   }
-  // Text only: the edge round the letters. Auto picks light or dark by the ink; None leaves bare letters.
-  // (The Neon look has no edge to change: its glow is the look.)
-  const edged=kind==='text'&&markStyle('text')!=='laser';
+  // A filled label uses the edge colour for its background. Neon only has a glow.
+  const labelOn=current()?.chip??defaults.chip;
+  const edged=kind==='text'&&(labelOn||markStyle('text')!=='laser');
   $('edges').replaceChildren();$('edges').hidden=!edged;
   if(edged){
-    const now=current()?.edge??defaults.edge, custom=/^#/.test(now), title=document.createElement('span');
-    title.textContent='Edge';$('edges').append(title);
-    for(const [key,label] of [['auto','Auto'],['none','None']]){
+    const edge=current()?.edge??defaults.edge;
+    const now=labelOn&&edge==='none'?'auto':edge;
+    const custom=/^#/.test(now),title=document.createElement('span');
+    title.textContent=labelOn?'Label fill':'Edge';$('edges').append(title);
+    $('edges').setAttribute('aria-label',labelOn?'Label background':'Letter edge');
+    const choices=[['auto','Auto']];
+    if(!labelOn)choices.push(['none','None']);
+    choices.push(['#000000','Black'],['#ffffff','White']);
+    for(const [key,label] of choices){
       const b=document.createElement('button');
-      b.textContent=label;b.dataset.edge=key;b.setAttribute('aria-pressed',String(now===key));
+      if(key.startsWith('#')){
+        b.className='swatch';b.style.background=key;b.title=label;b.setAttribute('aria-label',label);
+      }else b.textContent=label;
+      b.dataset.edge=key;b.setAttribute('aria-pressed',String(now===key));
       b.onclick=()=>{update('edge',key);closeStudio(true)};
       $('edges').append(b);
     }
     const pick=document.createElement('label'),input=document.createElement('input');
-    input.type='color';input.id='edgeColor';input.value=custom?now:'#ffffff';input.setAttribute('aria-label','Edge colour');
-    pick.title='Pick an edge colour';pick.classList.toggle('active',custom);
-    if(custom)pick.style.background=now;
-    input.oninput=e=>{update('edge',e.target.value,true);pick.style.background=e.target.value;pick.classList.add('active');
-      for(const b of $('edges').querySelectorAll('button'))b.setAttribute('aria-pressed','false')};
+    input.type='color';input.id='edgeColor';input.value=custom?now:'#ffffff';
+    pick.title=labelOn?'Custom label colour':'Custom edge colour';input.setAttribute('aria-label',pick.title);
+    const showColour=value=>{
+      const preset=choices.some(([key])=>key===value);
+      pick.classList.toggle('active',!preset);
+      pick.style.background=preset?'':value;
+      for(const b of $('edges').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.edge===value));
+    };
+    if(custom)showColour(now);
+    input.oninput=e=>{
+      update('edge',e.target.value,true);showColour(e.target.value);
+      for(const b of $('looks').children)previewLook(b.firstChild,kind,b.dataset.finish,color);
+    };
     input.onchange=()=>{if(unsentStyle)commit()};
     pick.append(input);$('edges').append(pick);
   }
@@ -192,10 +210,27 @@ function fillStudio(){
   }
   $('palettes').hidden=kind==='cover';
 }
+function positionStudio(){
+  const panel=$('studio');
+  if(panel.hidden)return;
+  const m=current(),box=$('options').getBoundingClientRect();
+  panel.classList.remove('onRight');
+  if(!m||!doc)return;
+  const r=Art.measure(c,m),canvas=glass.getBoundingClientRect();
+  const left=canvas.left+(r.x-doc.frame.x)*canvas.width/doc.frame.w;
+  const right=left+r.w*canvas.width/doc.frame.w;
+  // Stay over the Styles button unless that would obscure the selection.
+  const pop=panel.getBoundingClientRect();
+  const top=canvas.top+(r.y-doc.frame.y)*canvas.height/doc.frame.h;
+  if(top+r.h*canvas.height/doc.frame.h>=pop.top-8 && top<=pop.bottom+8 &&
+     left<pop.right+8 && right>pop.left-8 && box.right-right>left-box.left)
+    panel.classList.add('onRight');
+}
 function toggleStudio(){
   if(!$('studio').hidden){closeStudio(true);return}
   if(!Looks.list[markKind()])return;
   fillStudio();$('studio').hidden=false;$('stylePicker').setAttribute('aria-expanded','true');
+  positionStudio();
   $('looks').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
 }
 $('stylePicker').onclick=toggleStudio;
@@ -443,6 +478,7 @@ function layout(){
   if(glass.width!==f.w)glass.width=f.w;
   if(glass.height!==f.h)glass.height=f.h;
   if(typing)positionType();
+  positionStudio();
   paint();sync();
 }
 function paint(){
@@ -677,7 +713,7 @@ function reset(){
   closeStudio();imageMenu(false);cropTarget=null;
   finishText(true);image=null;gesture=null;doc=null;historyList=[];saved=null;selected=-1;sourceScale=1;
   art.width=glass.width=1;art.height=glass.height=1;
-  $('status').innerHTML='<b>●</b> Local only';$('notice').hidden=true;
+  $('status').innerHTML='<b>●</b> Local editing';$('notice').hidden=true;
   document.body.classList.remove('loaded');setDirty(false);
 }
 
