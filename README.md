@@ -51,6 +51,10 @@ The native shell uses AppKit, Apple's interactive screen capture and a bundled W
 
 Use Cover on sensitive details and check the flattened result before sharing it. A cover remains editable in Potoo until the document is closed. Exporting does not change the source file. There is no autosaved project history.
 
+Cover is the only tool that hides anything. A cover is solid black, snapped to whole pixels and flattened into the export. Blurring, pixelating, dimming or shifting pixels is decoration, not redaction, because the hidden text can often be recovered.
+
+On Windows, a cover only covers Potoo's copy, because Snipping Tool keeps the original snip. Unless you have turned off Snipping Tool's automatic saving, the original is in Pictures\Screenshots. If clipboard history (Win + V) is on, the original is there too. After covering something private, delete those copies. On the Mac, the original never reaches the clipboard: it goes from the temporary folder straight into the editor.
+
 ## Development
 
 Run `make test` for a universal build and an offline WebKit smoke test using synthetic pixels. The macOS workflow does this on pushes and pull requests. No screen permission, real screenshot or clipboard access is needed by the smoke test. For Windows, `node scripts/portable.cjs` packages the same editor as `build/Potoo-Windows.html`. With Playwright and Edge available in PowerShell, set `$env:BROWSER_CHANNEL='msedge'` and run `node Tests/portable.cjs` to check it.
