@@ -1,5 +1,6 @@
 import AppKit
 import Carbon
+import ImageIO
 import WebKit
 import UniformTypeIdentifiers
 
@@ -20,6 +21,7 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
     private var editing = false
     private var unsaved = false
     private var ready = false
+    private var sourceScale: CGFloat = 1
     private var runningTest = CommandLine.arguments.contains("--self-test")
     private let page = Bundle.main.resourceURL!.appendingPathComponent("Web/index.html")
 
@@ -77,6 +79,7 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
     }
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard canReplace() else { return false }
+        sourceScale = 1
         send("reset")
         unsaved = false
         return true
@@ -296,6 +299,50 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         } catch { return .failure(error) }
     }
 
+    private static func normalizedScale(_ raw: CGFloat) -> CGFloat {
+        guard raw.isFinite && raw > 1.01 else { return 1 }
+        let clamped = min(4, raw)
+        let nearest = clamped.rounded()
+        return abs(clamped - nearest) < 0.02 ? nearest : clamped
+    }
+
+    private static func imageScale(from data: Data) -> CGFloat {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] else { return 1 }
+        if let dpi = (props[kCGImagePropertyDPIWidth] as? NSNumber)?.doubleValue, dpi > 72 {
+            return normalizedScale(CGFloat(dpi / 72.0))
+        }
+        if let dpi = (props[kCGImagePropertyDPIHeight] as? NSNumber)?.doubleValue, dpi > 72 {
+            return normalizedScale(CGFloat(dpi / 72.0))
+        }
+        return 1
+    }
+
+    private static func isValidPNG(_ data: Data) -> Bool {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+              CGImageSourceGetType(src) == UTType.png.identifier as CFString,
+              CGImageSourceGetCount(src) > 0 else { return false }
+        return true
+    }
+
+    private static func encodePNG(_ rawCanvasPNG: Data, scale: CGFloat) -> (png: Data, tiff: Data?)? {
+        guard let src = CGImageSourceCreateWithData(rawCanvasPNG as CFData, nil),
+              let cgImage = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
+        let s = normalizedScale(scale)
+        let dpi = 72.0 * Double(s)
+        let out = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(out, UTType.png.identifier as CFString, 1, nil) else { return nil }
+        let props: [CFString: Any] = [
+            kCGImagePropertyDPIWidth: dpi,
+            kCGImagePropertyDPIHeight: dpi
+        ]
+        CGImageDestinationAddImage(dest, cgImage, props as CFDictionary)
+        guard CGImageDestinationFinalize(dest) else { return nil }
+        let rep = NSBitmapImageRep(cgImage: cgImage)
+        rep.size = NSSize(width: CGFloat(cgImage.width) / s, height: CGFloat(cgImage.height) / s)
+        return (out as Data, rep.tiffRepresentation)
+    }
+
     private func openImage() {
         guard ready, !capturing else { return }
         showEditor()
@@ -303,6 +350,17 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         panel.allowedContentTypes = [.png,.jpeg,.heic,.tiff,.webP]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url, canReplace() else { return }
+        if let raw = try? Data(contentsOf: url) {
+            let detected = Self.imageScale(from: raw)
+            if Self.isValidPNG(raw) {
+                loadPNG(raw, scale: detected)
+                return
+            }
+            if let image = NSImage(data: raw) {
+                importImage(image, scale: detected)
+                return
+            }
+        }
         guard let image = NSImage(contentsOf:url) else { alert("Can’t open image", "Choose a different image file.");return }
         importImage(image)
     }
@@ -310,21 +368,34 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
     private func pasteImage() {
         guard ready, !capturing else { return }
         showEditor()
-        guard let image = NSImage(pasteboard:.general) else { send("notice","Copy an image first.");return }
+        let pb = NSPasteboard.general
+        if let png = pb.data(forType: .png), Self.isValidPNG(png) {
+            if canReplace() { loadPNG(png, scale: Self.imageScale(from: png)) }
+            return
+        }
+        if let tiff = pb.data(forType: .tiff), let rep = NSBitmapImageRep(data: tiff),
+           let png = rep.representation(using: .png, properties: [:]) {
+            let scale = rep.size.width > 0 ? Self.normalizedScale(CGFloat(rep.pixelsWide) / rep.size.width) : Self.imageScale(from: tiff)
+            if canReplace() { loadPNG(png, scale: scale) }
+            return
+        }
+        guard let image = NSImage(pasteboard: pb) else { send("notice","Copy an image first.");return }
         if canReplace() { importImage(image) }
     }
 
-    private func importImage(_ image: NSImage) {
+    private func importImage(_ image: NSImage, scale: CGFloat? = nil) {
         guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data:tiff),
               let png = rep.representation(using:.png,properties:[:]) else {
             alert("Couldn’t read image","Try a PNG or JPEG.");return
         }
-        loadPNG(png)
+        let inferred = rep.size.width > 0 ? Self.normalizedScale(CGFloat(rep.pixelsWide) / rep.size.width) : 1
+        loadPNG(png, scale: scale ?? inferred)
     }
 
-    private func loadPNG(_ png: Data) {
+    private func loadPNG(_ png: Data, scale: CGFloat? = nil) {
+        sourceScale = Self.normalizedScale(scale ?? Self.imageScale(from: png))
         showEditor()
-        send("image",png.base64EncodedString())
+        send("image", ["png": png.base64EncodedString(), "scale": Double(sourceScale)])
     }
 
     private func send(_ kind: String, _ payload: Any = "") {
@@ -339,8 +410,9 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
     }
 
     private func export(_ command: String, _ encoded: String) {
-        guard let png = Data(base64Encoded:encoded),
-              let bitmap = NSBitmapImageRep(data:png) else { send("notice","Couldn’t read the rendered PNG.");return }
+        guard let raw = Data(base64Encoded:encoded),
+              let encodedOut = Self.encodePNG(raw, scale: sourceScale) else { send("notice","Couldn’t read the rendered PNG.");return }
+        let png = encodedOut.png
         if command == "save" {
             let panel = NSSavePanel()
             panel.allowedContentTypes = [.png]
@@ -352,7 +424,7 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
             let pb = NSPasteboard.general
             pb.clearContents()
             guard pb.setData(png,forType:.png) else { send("notice","Clipboard unavailable.");return }
-            if let tiff=bitmap.tiffRepresentation { pb.setData(tiff,forType:.tiff) }
+            if let tiff = encodedOut.tiff { pb.setData(tiff,forType:.tiff) }
             send("done","Copied to clipboard")
             if command == "copyHide" { NSApp.hide(nil) }
         }
@@ -380,7 +452,16 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
             if kind=="testPNG" {
                 guard let data=Data(base64Encoded:value), let rep=NSBitmapImageRep(data:data),
                       rep.pixelsWide==320, rep.pixelsHigh==180 else { finishTest(false,"Bad WebKit PNG") }
-                finishTest(true,"PASS — native bridge, WebKit rendering and PNG dimensions")
+                // Verify 2x Retina export preserves all pixels while encoding 144 DPI and half logical points.
+                guard let retina = Self.encodePNG(data, scale: 2.0),
+                      let pngRep = NSBitmapImageRep(data: retina.png),
+                      pngRep.pixelsWide == 320, pngRep.pixelsHigh == 180,
+                      abs(Self.imageScale(from: retina.png) - 2.0) < 0.01,
+                      let tiffData = retina.tiff, let tiffImg = NSImage(data: tiffData),
+                      abs(tiffImg.size.width - 160) < 0.5, abs(tiffImg.size.height - 90) < 0.5 else {
+                    finishTest(false,"Bad Retina PNG/TIFF metadata")
+                }
+                finishTest(true,"PASS — native bridge, WebKit rendering, PNG dimensions and 2x Retina DPI")
             }
             return
         }
@@ -390,7 +471,7 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         case "capture": capture()
         case "open": openImage()
         case "paste": pasteImage()
-        case "sample": if canReplace() { send("sample") }
+        case "sample": if canReplace() { sourceScale = 1; send("sample") }
         case "copy","copyHide","save": export(kind,value)
         default: break
         }

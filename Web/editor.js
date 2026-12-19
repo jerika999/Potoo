@@ -52,7 +52,7 @@ const fonts=[
 const art=$('art'), glass=$('glass'), c=art.getContext('2d'), ui=glass.getContext('2d');
 const type=$('typing'), paper=$('paper'), scrollArea=$('scroll');
 let image=null, doc=null, tool='arrow', selected=-1, gesture=null, typing=null;
-let fit=1, scale=1, zoom=1, lastNotice, unsentStyle=false, loading=false;
+let fit=1, scale=1, zoom=1, sourceScale=1, lastNotice, unsentStyle=false, loading=false;
 let defaults={color:inks[0][0],font:fonts[0][1],chip:false,thickness:8,letters:32};
 let historyList=[],index=-1,saved=null;
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -128,8 +128,8 @@ function sync(){
   const plain=['cover','crop','select'].includes(kind);
   $('toolName').textContent=name[2];
   $('status').textContent=mark?'Drag to move · ⌫ to delete · Esc to deselect':name[3];
-  $('dimensions').textContent=doc.frame.w+' × '+doc.frame.h+' px';
-  $('fit').textContent=Math.round(scale*100)+'% · Fit';
+  $('dimensions').textContent=doc.frame.w+' × '+doc.frame.h+' px'+(sourceScale>1?' · '+sourceScale+'×':'');
+  $('fit').textContent=Math.round(scale*sourceScale*100)+'% · Fit';
   $('undo').disabled=index<=0;$('redo').disabled=index>=historyList.length-1;
   $('remove').hidden=!mark;
   for(const id of ['colors','custom','weight','divider'])$(id).hidden=plain;
@@ -168,7 +168,7 @@ $('chip').onclick=()=>update('chip',!(current()?.chip??defaults.chip));
 function layout(){
   if(!doc)return;
   const f=doc.frame;
-  fit=Math.min(1,(scrollArea.clientWidth-64)/f.w,(scrollArea.clientHeight-64)/f.h);
+  fit=Math.min(1/sourceScale,(scrollArea.clientWidth-64)/f.w,(scrollArea.clientHeight-64)/f.h);
   scale=fit*zoom;
   paper.style.width=(f.w*scale)+'px';paper.style.height=(f.h*scale)+'px';
   if(glass.width!==f.w)glass.width=f.w;
@@ -351,18 +351,19 @@ function remove(){
   if(!current())return;
   doc.marks.splice(selected,1);selected=-1;commit();paint();
 }
-function init(source){
+function init(source,imgScale=1){
   const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height;
   if(!w||!h||w*h>48000000||Math.max(w,h)>16384)throw Error('Use an image up to 48 MP and 16,384 px per side.');
   if(typing)finishText(true);
   image=source;gesture=null;selected=-1;tool='arrow';zoom=1;
+  sourceScale=Number.isFinite(imgScale)&&imgScale>=1?imgScale:1;
   doc={frame:{x:0,y:0,w,h},marks:[]};index=-1;historyList=[];saved=JSON.stringify(doc);
   const factor=Math.min(3,Math.max(.5,Math.max(w/1100,h/700)));
   defaults.thickness=Math.round(12*factor);defaults.letters=Math.round(34*factor);
   document.body.classList.add('loaded');$('notice').hidden=true;commit();layout();
 }
 function reset(){
-  finishText(true);image=null;gesture=null;doc=null;historyList=[];saved=null;selected=-1;
+  finishText(true);image=null;gesture=null;doc=null;historyList=[];saved=null;selected=-1;sourceScale=1;
   art.width=glass.width=1;art.height=glass.height=1;
   $('status').innerHTML='<b>●</b> Local only';$('notice').hidden=true;
   document.body.classList.remove('loaded');setDirty(false);
@@ -439,9 +440,11 @@ async function receive(kind,payload){
   if(kind==='image'){
     loading=true;
     try {
+      const b64=typeof payload==='string'?payload:payload?.png;
+      const imgScale=typeof payload==='object'&&Number.isFinite(payload?.scale)&&payload.scale>=1?payload.scale:1;
       const source=new Image();
-      source.src='data:image/png;base64,'+payload;
-      await source.decode();init(source);
+      source.src='data:image/png;base64,'+b64;
+      await source.decode();init(source,imgScale);
     }catch(e){notice(e.message||'Could not load that image.')}
     finally {loading=false}
   }
