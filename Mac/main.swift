@@ -411,22 +411,22 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         importImage(image, place: place)
     }
 
-    private func pasteImage() {
+    private func pasteImage(place: String = "overlay") {
         guard ready, !capturing else { return }
         showEditor()
         let pb = NSPasteboard.general
         if let png = pb.data(forType: .png), Self.isValidPNG(png) {
-            loadPNG(png, scale: Self.imageScale(from: png), place: "overlay")
+            loadPNG(png, scale: Self.imageScale(from: png), place: place)
             return
         }
         if let tiff = pb.data(forType: .tiff), let rep = NSBitmapImageRep(data: tiff),
            let png = rep.representation(using: .png, properties: [:]) {
             let scale = rep.size.width > 0 ? Self.normalizedScale(CGFloat(rep.pixelsWide) / rep.size.width) : Self.imageScale(from: tiff)
-            loadPNG(png, scale: scale, place: "overlay")
+            loadPNG(png, scale: scale, place: place)
             return
         }
         guard let image = NSImage(pasteboard: pb) else { send("notice","Copy an image first.");return }
-        importImage(image, place: "overlay")
+        importImage(image, place: place)
     }
 
     private func importImage(_ image: NSImage, scale: CGFloat? = nil, place: String = "replace") {
@@ -516,6 +516,7 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         case "dirty": unsaved = value=="yes"
         case "capture": capture()
         case "captureRight": capture(place:"right")
+        case "pasteRight": pasteImage(place:"right")
         case "scale":
             if let n = Double(value) { sourceScale = Self.normalizedScale(CGFloat(n)) }
         case "add":

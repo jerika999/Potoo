@@ -46,12 +46,12 @@
     if(kind==='capture')say('Press Win + Shift + S, select a region, then press Ctrl + V here.');
     if(kind==='open')choose('replace');
     if(kind==='add')choose(value);
-    if(kind==='paste'){
+    if(kind==='paste'||kind==='pasteRight'){
       try{
         const items=await navigator.clipboard.read();
-        for(const item of items)if(item.types.includes('image/png'))return load(await item.getType('image/png'));
+        for(const item of items)if(item.types.includes('image/png'))return load(await item.getType('image/png'),kind==='pasteRight'?'right':'overlay');
         say('Copy an image first.');
-      }catch{say('Press Ctrl + V to paste an image here.')}
+      }catch{say(kind==='pasteRight'?'Clipboard access unavailable. Choose Images → Place beside to open a file.':'Press Ctrl + V to paste an image here.')}
     }
     if(kind==='copy'){
       try{

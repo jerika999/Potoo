@@ -187,7 +187,7 @@ document.addEventListener('focusin',e=>{
 function nextNumber(){
   return doc.marks.reduce((max,m)=>m.kind==='stamp'&&m.style==='number'?Math.max(max,m.number||0):max,0)+1;
 }
-for(const [label,key] of [...tools.map(([,k,label])=>[label,k]),['Capture in Potoo','⌘ N'],['Open / Paste image','⌘ O / ⌘ V'],['Copy / Copy & hide','⌘ C / ⇧ ⌘ C'],['Save PNG','⌘ S'],['Undo / Redo','⌘ Z / ⇧ ⌘ Z'],['Delete mark','⌫'],['Nudge selection','Arrows · Shift ×10']]){
+for(const [label,key] of [...tools.map(([,k,label])=>[label,k]),['Style picker','F'],['Images and canvas','I'],['Capture in Potoo','⌘ N'],['Open / Paste image','⌘ O / ⌘ V'],['Copy / Copy & hide','⌘ C / ⇧ ⌘ C'],['Save PNG','⌘ S'],['Undo / Redo','⌘ Z / ⇧ ⌘ Z'],['Delete mark','⌫'],['Nudge selection','Arrows · Shift ×10']]){
   const row=document.createElement('div'),code=document.createElement('kbd');
   code.textContent=key;row.append(label,code);$('keyList').append(row);
 }
@@ -254,6 +254,7 @@ function imageMenu(open){
 }
 $('images').onclick=()=>imageMenu($('imageMenu').hidden);
 $('snipRight').onclick=()=>{imageMenu(false);post('captureRight')};
+$('pasteRight').onclick=()=>{imageMenu(false);post('pasteRight')};
 for(const button of document.querySelectorAll('[data-place]')){
   button.onclick=()=>{imageMenu(false);post('add',button.dataset.place)};
 }
@@ -286,11 +287,17 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.menuHost'))im
 function setDirty(flag){post('dirty',flag?'yes':'no')}
 function commit(){
   const snapshot=JSON.stringify(doc);
-  if(historyList[index]!==snapshot){
+  if(historyList[index]?.data!==snapshot){
     historyList.length=index+1;
-    historyList.push(snapshot);
+    const ids=doc.marks.filter(m=>m.kind==='photo').map(m=>m.id);
+    historyList.push({data:snapshot,ids});
     if(historyList.length>81)historyList.shift();
     index=historyList.length-1;
+    if(image.size>ids.length){
+      // Drop decoded bitmaps when no reachable undo or redo state uses them.
+      const retained=new Set(historyList.flatMap(h=>h.ids));
+      for(const id of image.keys())if(!retained.has(id))image.delete(id);
+    }
   }
   unsentStyle=false;
   setDirty(snapshot!==saved);
@@ -301,8 +308,8 @@ function undo(n){
   cancelGesture();
   finishText();
   if(!historyList[index+n])return;
-  index+=n;doc=JSON.parse(historyList[index]);selected=-1;
-  setDirty(historyList[index]!==saved);
+  index+=n;doc=JSON.parse(historyList[index].data);selected=-1;
+  setDirty(historyList[index].data!==saved);
   layout();sync();
 }
 function choose(name){
@@ -426,6 +433,16 @@ function cancelGesture(){
   if(gesture.original)doc.marks[selected]=gesture.original;
   gesture=null;paint();
 }
+// Accumulate every pen point, but paint at most one preview per display frame.
+// A completed/cancelled stroke cannot repaint over the next stroke.
+function requestPreview(g){
+  if(g.preview)return;
+  g.preview=requestAnimationFrame(()=>{
+    g.preview=null;
+    if(gesture!==g)return;
+    if(g.kind==='draw')overlay();else paint();
+  });
+}
 function drawEnd(e){
   if(!gesture||gesture.id!==e.pointerId)return;
   const g=gesture,p=point(e);
@@ -443,7 +460,7 @@ function drawEnd(e){
       }
       g.mark.b={x:g.start.x+dx,y:g.start.y+dy};
     }
-    overlay();
+    requestPreview(g);
   }else{
     const m=clone(g.original);
     if(g.kind==='move')Art.move(m,p.x-g.start.x,p.y-g.start.y);
@@ -453,7 +470,7 @@ function drawEnd(e){
       const k=Math.max(1/Math.min(rw,rh),dir*((p.x-origin.x)*rw+(p.y-origin.y)*rh)/(rw*rw+rh*rh));
       m[g.kind]={x:origin.x+dir*Math.round(rw*k),y:origin.y+dir*Math.round(rh*k)};
     }else m[g.kind]=p;
-    doc.marks[selected]=m;paint();
+    doc.marks[selected]=m;requestPreview(g);
   }
 }
 glass.onpointerdown=e=>{
@@ -663,7 +680,7 @@ async function receive(kind,payload){
   if(kind==='shortcut')$('shortcut').textContent=payload;
   if(kind==='fonts')populateFonts(payload);
   if(kind==='notice')notice(payload);
-  if(kind==='done'){saved=historyList[index];setDirty(false);notice(payload)}
+  if(kind==='done'){saved=historyList[index]?.data;setDirty(false);notice(payload)}
   if(kind==='reset')reset();
   if(kind==='image'){
     loading=true;

@@ -2,12 +2,12 @@
 
 A tiny screenshot editor with a neon pen, a big-eyed night bird and a rooftop cat. Capture, point, type, copy.
 
-![A pink arrow and an outlined caption in the Potoo editor](Art/editor.png)
+![Potoo’s stamp picker, a comet arrow and a rooftop bird at sunset](Art/editor.png)
 
 ## Get the preview
 
-- **Mac** · [Download Potoo for Apple silicon or Intel](https://github.com/jerika999/Potoo/releases/download/v0.1.0/Potoo.zip). Unzip and move Potoo into Applications. This early build is ad hoc signed, without Apple notarization. If macOS blocks it, use the source build below.
-- **Windows** · [Download the standalone editor](https://github.com/jerika999/Potoo/releases/download/v0.1.0/Potoo-Windows.html). Save the HTML file, open it in Edge or Chrome, press **Win + Shift + S** to snip, then **Ctrl + V** in the editor. Use **Ctrl + C** to copy or **Ctrl + S** to download a PNG. Capture and clipboard history are handled by Windows. This portable edition has no background process or global shortcut of its own.
+- **Mac** · [Download Potoo for Apple silicon or Intel](https://github.com/jerika999/Potoo/releases/download/v0.2.0/Potoo.zip). Unzip and move Potoo into Applications. This early build is ad hoc signed, without Apple notarization. If macOS blocks it, use the source build below.
+- **Windows** · [Download the standalone editor](https://github.com/jerika999/Potoo/releases/download/v0.2.0/Potoo-Windows.html). Save the HTML file, open it in Edge or Chrome, press **Win + Shift + S** to snip, then **Ctrl + V** in the editor. Use **Ctrl + C** to copy or **Ctrl + S** to download a PNG. Capture and clipboard history are handled by Windows. This portable edition has no background process or global shortcut of its own.
 
 ## Run from source on macOS
 
@@ -30,6 +30,21 @@ This builds a universal app for Apple silicon and Intel, signs it locally with a
 
 Change the shortcut or switch it off in **Potoo → Capture Shortcut**. Closing the window leaves Potoo in the menu bar. Use **⌘Q** to quit.
 
+## Night Flight
+
+**Press F** or open the sparkle button at the bottom. Pick a style from the previews. A style applies to the selected mark and future marks of that kind. Click a palette colour to switch the quick swatches between Arcade, After hours and Mochi. Press Esc to dismiss the picker.
+
+Try the **Stardust** or **Circuit** pen, a **Target** box, the **Spotlight** oval, or a **Glitch** text label. Use **S** to stamp a bird, heart or numbered step. Click for a single stamp or drag from its centre to size it.
+
+**Press I** for image layers and canvas controls.
+
+- Paste another image to place it on top. Use **Paste beside** for clipboard comparisons or **Place beside / below** to choose a file. **Capture beside** on Mac adds another region to the right.
+- Press **V** to move an image or drag the two corner handles to resize it. The Images menu lists each picture, including ones that are behind others. To front and To back reorder images beneath the annotations.
+- With a picture selected, use **Crop image**, then drag over the part to keep. The canvas and the other pictures stay put. **C** crops the whole composition.
+- **Expand canvas** adds transparent, white or midnight space. Canvas limits are 48 million pixels and 16,384 pixels on either axis. Potoo exports at the canvas pixel size, with Mac display scale taken from the first picture.
+
+On Mac, the global shortcut takes the new shot before asking what to do about unsaved changes. You can add the new shot beside the old one, replace the current edit or cancel. Escape during selection keeps your previous edit.
+
 | Key | Tool |
 | --- | --- |
 | V | Select or move a mark. Drag handles to resize arrows, shapes or covers |
@@ -37,6 +52,8 @@ Change the shortcut or switch it off in **Potoo → Capture Shortcut**. Closing 
 | T | Text with an outline or filled label |
 | R / E | Rectangle / ellipse. Hold Shift while drawing for a square or circle |
 | P | Freehand pen |
+| F / I | Style picker / images and canvas |
+| S | Stamp |
 | X | Opaque black cover |
 | C | Crop by dragging |
 | ⌘N / ⌘O / ⌘V | Capture / open / paste image |
@@ -47,13 +64,13 @@ Change the shortcut or switch it off in **Potoo → Capture Shortcut**. Closing 
 
 ## Local by design
 
-The native shell uses AppKit, Apple's interactive screen capture and a bundled WebKit editor. The editor has no network features, telemetry or sign-in. It uses the Mac's installed fonts. The shot goes into a private temporary folder during capture and Potoo removes the folder after reading it. A crash or forced quit during capture could leave that temporary file. The editor holds one image and up to 80 undo steps in memory. Your system clipboard and saved files are yours to manage.
+The native shell uses AppKit, Apple's interactive screen capture and a bundled WebKit editor. The editor has no network features, telemetry or sign-in. It uses the Mac's installed fonts. The shot goes into a private temporary folder during capture and Potoo removes the folder after reading it. A crash or forced quit during capture could leave that temporary file. The editor holds the current canvas, its image layers and up to 80 undo steps in memory. Your system clipboard and saved files are yours to manage.
 
 Use Cover on sensitive details and check the flattened result before sharing it. A cover remains editable in Potoo until the document is closed. Exporting does not change the source file. There is no autosaved project history.
 
-Cover is the only tool that hides anything. A cover is solid black, snapped to whole pixels and flattened into the export. Blurring, pixelating, dimming or shifting pixels is decoration, not redaction, because the hidden text can often be recovered.
+Use **Cover** for redaction. Each cover paints solid black over whole pixels before optionally adding glitch bars or caution stripes. Spotlight and other decorative effects can leave the original readable. Covers and images move independently, so check your final alignment after changing the layout.
 
-On Windows, a cover only covers Potoo's copy, because Snipping Tool keeps the original snip. Unless you have turned off Snipping Tool's automatic saving, the original is in Pictures\Screenshots. If clipboard history (Win + V) is on, the original is there too. After covering something private, delete those copies. On the Mac, the original never reaches the clipboard: it goes from the temporary folder straight into the editor.
+On Windows, a cover only covers Potoo's copy, because Snipping Tool keeps the original snip. Unless you have turned off Snipping Tool's automatic saving, the original is in Pictures\Screenshots. If clipboard history (Win + V) is on, the original is there too. After covering something private, delete those copies. A standard Mac capture goes from the temporary folder directly into the editor. Pasting from a clipboard or using the macOS Control modifier can leave an original on the clipboard.
 
 ## Development
 

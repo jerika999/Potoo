@@ -11,9 +11,10 @@ async function main(){
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('network')});
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))});
-  await p.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{write:async a=>{
-   const f=await a[0].getType('image/png');window.fakeCopy=f.size;
-  }}}));
+  await p.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{
+    write:async a=>{window.fakeClipboard=a;const f=await a[0].getType('image/png');window.fakeCopy=f.size},
+    read:async()=>window.fakeClipboard
+  }}));
   await p.goto(pathToFileURL(path.resolve(__dirname,'../build/Potoo-Windows.html')).href);
   assert.deepEqual(errors,[]);
   await p.click('#demo');
@@ -34,6 +35,9 @@ async function main(){
   const bytes=await require('node:fs/promises').readFile(await dl.path());
   assert.equal(dl.suggestedFilename(),'Potoo.png');
   assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[512,268]);
+  await p.click('#images');await p.click('#pasteRight');
+  await p.waitForFunction(()=>document.querySelector('#art').width===512+1280);
+  await p.keyboard.press('Control+z');assert.equal(await p.locator('#art').evaluate(c=>c.width),512);
   p.once('dialog',d=>d.accept());
   await p.locator('input[type=file]').setInputFiles(path.join(__dirname,'../Art/icon.png'),{timeout:1800});
   await p.waitForFunction(()=>document.querySelector('#art').width===1024);
