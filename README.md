@@ -70,7 +70,7 @@ The native shell uses AppKit, Apple's interactive screen capture and a bundled W
 
 Use Cover on sensitive details and check the flattened result before sharing it. A cover remains editable in Potoo until the document is closed. Exporting does not change the source file. There is no autosaved project history.
 
-Use **Cover** for redaction. Each cover paints solid black over whole pixels before optionally adding glitch bars or caution stripes. Spotlight and other decorative effects can leave the original readable. Covers and images move independently, so check your final alignment after changing the layout.
+Use **Cover** for redaction. Each cover paints solid black over whole pixels before optionally adding glitch bars or caution stripes. Spotlight and other decorative effects can leave the original readable. A cover belongs to the image it was drawn on, so it moves, nudges, resizes and crops along with that image. If you drag the cover itself onto another image, it belongs to that one. Still check the flattened result before sharing.
 
 On Windows, a cover only covers Potoo's copy, because Snipping Tool keeps the original snip. Unless you have turned off Snipping Tool's automatic saving, the original is in Pictures\Screenshots. If clipboard history (Win + V) is on, the original is there too. After covering something private, delete those copies. A standard Mac capture goes from the temporary folder directly into the editor. Pasting from a clipboard or using the macOS Control modifier can leave an original on the clipboard.
 

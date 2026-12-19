@@ -238,6 +238,45 @@ function cropCanvas(frame){
     m.clip={x,y,w,h};return true;
   });
   doc.frame=frame;
+  for(const m of doc.marks)if(m.kind==='cover')anchorCover(m);
+}
+// A cover belongs to the image it was drawn on. Its corners (and any crop clip) are also kept in that
+// image's source pixels, so moving, nudging or resizing the image carries the cover along and the
+// detail underneath can't slide out. a and b stay the on-canvas copy that drawing and hit-testing read.
+function photoUnder(r){
+  const cx=r.x+r.w/2,cy=r.y+r.h/2;
+  let best=null,most=0;
+  for(let i=doc.marks.length-1;i>=0;i--){
+    const m=doc.marks[i];
+    if(m.kind!=='photo')continue;
+    const p=Art.bounds(m.a,m.b);
+    if(cx>=p.x&&cx<=p.x+p.w&&cy>=p.y&&cy<=p.y+p.h)return m;
+    const ow=Math.min(r.x+r.w,p.x+p.w)-Math.max(r.x,p.x),oh=Math.min(r.y+r.h,p.y+p.h)-Math.max(r.y,p.y);
+    if(ow>0&&oh>0&&ow*oh>most){most=ow*oh;best=m}
+  }
+  return best;
+}
+const toSource=(p,q)=>({x:p.src.x+(q.x-p.a.x)*p.src.w/(p.b.x-p.a.x),y:p.src.y+(q.y-p.a.y)*p.src.h/(p.b.y-p.a.y)});
+const toCanvas=(p,u)=>({x:p.a.x+(u.x-p.src.x)*(p.b.x-p.a.x)/p.src.w,y:p.a.y+(u.y-p.src.y)*(p.b.y-p.a.y)/p.src.h});
+function anchorCover(m,rehome=false){
+  if(m?.kind!=='cover')return;
+  const kept=!rehome&&doc.marks.find(p=>p.kind==='photo'&&p.id===m.on);
+  const host=kept||photoUnder(Art.bounds(m.a,m.b));
+  delete m.on;delete m.ua;delete m.ub;delete m.uclip;
+  if(!host)return;
+  m.on=host.id;m.ua=toSource(host,m.a);m.ub=toSource(host,m.b);
+  if(m.clip)m.uclip=[toSource(host,m.clip),toSource(host,{x:m.clip.x+m.clip.w,y:m.clip.y+m.clip.h})];
+}
+function followCovers(photo){
+  if(photo?.kind!=='photo')return;
+  for(const m of doc.marks){
+    if(m.kind!=='cover'||m.on!==photo.id||!m.ua)continue;
+    m.a=toCanvas(photo,m.ua);m.b=toCanvas(photo,m.ub);
+    if(m.uclip){
+      const [p,q]=m.uclip.map(u=>toCanvas(photo,u));
+      m.clip={x:Math.min(p.x,q.x),y:Math.min(p.y,q.y),w:Math.abs(q.x-p.x),h:Math.abs(q.y-p.y)};
+    }
+  }
 }
 function imageMenu(open){
   $('imageMenu').hidden=!open;$('images').setAttribute('aria-expanded',String(open));
@@ -430,7 +469,7 @@ function pick(p){
 }
 function cancelGesture(){
   if(!gesture)return;
-  if(gesture.original)doc.marks[selected]=gesture.original;
+  if(gesture.original){doc.marks[selected]=gesture.original;followCovers(gesture.original)}
   gesture=null;paint();
 }
 // Accumulate every pen point, but paint at most one preview per display frame.
@@ -470,7 +509,7 @@ function drawEnd(e){
       const k=Math.max(1/Math.min(rw,rh),dir*((p.x-origin.x)*rw+(p.y-origin.y)*rh)/(rw*rw+rh*rh));
       m[g.kind]={x:origin.x+dir*Math.round(rw*k),y:origin.y+dir*Math.round(rh*k)};
     }else m[g.kind]=p;
-    doc.marks[selected]=m;requestPreview(g);
+    doc.marks[selected]=m;followCovers(m);requestPreview(g);
   }
 }
 glass.onpointerdown=e=>{
@@ -525,7 +564,8 @@ glass.onpointerup=e=>{
       }
     }
     selected=doc.marks.push(m)-1;
-  }
+    anchorCover(m,true);
+  }else if(current()?.kind==='cover')anchorCover(current(),true);
   commit();paint();
 };
 glass.onpointercancel=glass.onlostpointercapture=e=>{if(gesture?.id===e.pointerId)cancelGesture()};
@@ -746,7 +786,8 @@ document.addEventListener('keydown',e=>{
   const dir=dirs[e.key];
   if(dir&&current()){
     e.preventDefault();const amount=e.shiftKey?10:1;
-    Art.move(current(),dir[0]*amount,dir[1]*amount);commit();paint();
+    Art.move(current(),dir[0]*amount,dir[1]*amount);
+    followCovers(current());anchorCover(current(),true);commit();paint();
   }
 });
 window.addEventListener('resize',layout);

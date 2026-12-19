@@ -95,6 +95,7 @@ async function main(){
       assert.deepEqual(overflow,[],'Tool overflow at '+width+'px: '+overflow);
     }
     await require('./studio.cjs')(p);
+    await require('./covers.cjs')(p);
     await receive('selfTest');assert.deepEqual(await copyResult('testPNG'),{w:320,h:180,same:true});
     await receive('reset');
     assert(await $('#welcome').isVisible());
