@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleIdentifier</key><string>com.jerika999.Snipurr</string>
-  <key>CFBundleName</key><string>Snipurr</string>
-  <key>CFBundleExecutable</key><string>Snipurr</string>
-  <key>CFBundleIconFile</key><string>Snipurr.icns</string>
+  <key>CFBundleIdentifier</key><string>com.jerika999.Potoo</string>
+  <key>CFBundleName</key><string>Potoo</string>
+  <key>CFBundleExecutable</key><string>Potoo</string>
+  <key>CFBundleIconFile</key><string>Potoo.icns</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
   <key>CFBundleVersion</key><string>1</string>

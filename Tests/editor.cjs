@@ -2,24 +2,32 @@
 const engine=require('playwright')[process.env.ENGINE||'chromium'];
 const assert=require('node:assert/strict');
 const path=require('node:path');
-const {pathToFileURL}=require('node:url');
 
 async function main(){
   const browser=await engine.launch({headless:true,...(process.env.BROWSER_CHANNEL ? {channel:process.env.BROWSER_CHANNEL} : {})});
   try{
-    const p=await browser.newPage({offline:true,viewport:{width:1100,height:720}});
+    const p=await browser.newPage({viewport:{width:1100,height:720}});
     p.setDefaultTimeout(6000);
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
-    p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+    // Playwright WebKit restricts file: navigations. Fulfill from the same
+    // bundle in memory and reject anything outside its five allowed files.
+    await p.route('**/*',route=>{
+      const url=new URL(route.request().url());
+      const file=url.pathname.slice(1);
+      if(url.origin==='https://potoo.test'&&['index.html','style.css','art.js','editor.js','potoo.svg'].includes(file)){
+        return route.fulfill({path:path.resolve(__dirname,'../Web',file)});
+      }
+      errors.push(url.origin+url.pathname);return route.abort();
+    });
     await p.addInitScript(()=>{
       window.packets=[];
-      window.webkit={messageHandlers:{snipurr:{postMessage:({kind,value})=>{
+      window.webkit={messageHandlers:{potoo:{postMessage:({kind,value})=>{
         if(kind==='sample')window.snip.receive('sample');
         else window.packets.push({kind,value});
       }}}};
     });
-    await p.goto(pathToFileURL(path.resolve(__dirname,'../Web/index.html')).href);
+    await p.goto('https://potoo.test/index.html');
     const $=sel=>p.locator(sel);
     const receive=kind=>p.evaluate(k=>window.snip.receive(k),kind);
     const drag=async(a,b)=>{
@@ -55,7 +63,7 @@ async function main(){
     await p.keyboard.press('Enter');
     await $('#copy').click();
     assert.deepEqual(await copyResult('copy'),{w:1280,h:848,same:true});
-    if(process.env.SNIPURR_PREVIEW)await p.screenshot({path:'build/editor.png'});
+    if(process.env.POTOO_PREVIEW)await p.screenshot({path:'build/editor.png'});
     const labeled=await image();
     await p.keyboard.press('v');await drag([.17,.13],[.24,.25]);
     assert.ok(labeled!==await image());await p.keyboard.press('Delete');

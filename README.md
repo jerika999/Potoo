@@ -1,16 +1,16 @@
-# Snipurr
+# Potoo
 
 A tiny macOS screenshot editor with a neon pen and a rooftop cat. Capture, point, type, copy.
 
-![A pink arrow and an outlined caption in the Snipurr editor](Art/editor.png)
+![A pink arrow and an outlined caption in the Potoo editor](Art/editor.png)
 
 ## Run from source
 
 Install Apple's Command Line Tools if needed with `xcode-select --install`. In Terminal on a Mac with macOS 13 or newer:
 
 ```sh
-git clone https://github.com/jerika999/Snipurr.git
-cd Snipurr
+git clone https://github.com/jerika999/Potoo.git
+cd Potoo
 make install
 ```
 
@@ -19,11 +19,11 @@ This builds a universal app for Apple silicon and Intel, signs it locally with a
 ## The first minute
 
 1. Choose **Try a sample** to meet the cat. You can edit, copy and save without screen access.
-2. Press **⇧⌘2** from any app. Drag a region, or press Space to select a window. Esc cancels. The first time, allow Snipurr under System Settings → Privacy & Security → Screen Recording or Screen & System Audio Recording. Quit and reopen if prompted.
+2. Press **⇧⌘2** from any app. Drag a region, or press Space to select a window. Esc cancels. The first time, allow Potoo under System Settings → Privacy & Security → Screen Recording or Screen & System Audio Recording. Quit and reopen if prompted.
 3. Drag from the tail of an arrow to its tip. Press **T**, click where the words go and type. Return finishes the label. Shift + Return adds a line. Double-click a label to edit it.
 4. **⌘C** copies a flattened image. **⇧⌘C** copies and hides the editor. **⌘S** saves a PNG.
 
-Change the shortcut or switch it off in **Snipurr → Capture Shortcut**. Closing the window leaves Snipurr in the menu bar. Use **⌘Q** to quit.
+Change the shortcut or switch it off in **Potoo → Capture Shortcut**. Closing the window leaves Potoo in the menu bar. Use **⌘Q** to quit.
 
 | Key | Tool |
 | --- | --- |
@@ -42,9 +42,9 @@ Change the shortcut or switch it off in **Snipurr → Capture Shortcut**. Closin
 
 ## Local by design
 
-The native shell uses AppKit, Apple's interactive screen capture and a bundled WebKit editor. The editor has no network features, telemetry or sign-in. It uses the Mac's installed fonts. The shot goes into a private temporary folder during capture and Snipurr removes the folder after reading it. A crash or forced quit during capture could leave that temporary file. The editor holds one image and up to 80 undo steps in memory. Your system clipboard and saved files are yours to manage.
+The native shell uses AppKit, Apple's interactive screen capture and a bundled WebKit editor. The editor has no network features, telemetry or sign-in. It uses the Mac's installed fonts. The shot goes into a private temporary folder during capture and Potoo removes the folder after reading it. A crash or forced quit during capture could leave that temporary file. The editor holds one image and up to 80 undo steps in memory. Your system clipboard and saved files are yours to manage.
 
-Use Cover on sensitive details and check the flattened result before sharing it. A cover remains editable in Snipurr until the document is closed. Exporting does not change the source file. There is no autosaved project history.
+Use Cover on sensitive details and check the flattened result before sharing it. A cover remains editable in Potoo until the document is closed. Exporting does not change the source file. There is no autosaved project history.
 
 ## Development
 

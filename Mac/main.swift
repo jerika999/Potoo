@@ -9,7 +9,7 @@ private let shortcuts: [(String, UInt32, UInt32)] = [
     ("⇧⌘1", UInt32(kVK_ANSI_1), UInt32(cmdKey | shiftKey))
 ]
 
-final class Snipurr: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler, WKNavigationDelegate {
+final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler, WKNavigationDelegate {
     private var window: NSWindow!
     private var web: WKWebView!
     private var status: NSStatusItem!
@@ -26,12 +26,12 @@ final class Snipurr: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
     func applicationDidFinishLaunching(_ notification: Notification) {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
-        config.userContentController.add(self, name: "snipurr")
+        config.userContentController.add(self, name: "potoo")
         web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1100, height: 720), configuration: config)
         web.navigationDelegate = self
         window = NSWindow(contentRect: web.frame, styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "Snipurr"
+        window.title = "Potoo"
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: .darkAqua)
         window.contentMinSize = NSSize(width: 760, height: 520)
@@ -44,7 +44,7 @@ final class Snipurr: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
         } else {
             setupMenus()
             setupHotKey()
-            window.setFrameAutosaveName("Snipurr editor")
+            window.setFrameAutosaveName("Potoo editor")
             showEditor()
         }
         web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
@@ -110,8 +110,8 @@ final class Snipurr: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
             entry.submenu = menu
             return menu
         }
-        let app = submenu("Snipurr")
-        app.addItem(withTitle: "About Snipurr", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let app = submenu("Potoo")
+        app.addItem(withTitle: "About Potoo", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         let hk = NSMenuItem(title: "Capture Shortcut", action: nil, keyEquivalent: "")
         app.addItem(hk)
         hk.submenu = shortcutMenu
@@ -119,8 +119,8 @@ final class Snipurr: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
             item(shortcutMenu, title, "hotkey").tag = index
         }
         app.addItem(.separator())
-        app.addItem(withTitle: "Hide Snipurr", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        app.addItem(withTitle: "Quit Snipurr", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: "Hide Potoo", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: "Quit Potoo", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let file = submenu("File")
         item(file,"New Capture","capture","n")
         item(file,"Open Image…","open","o")
@@ -143,17 +143,38 @@ final class Snipurr: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
         NSApp.mainMenu = bar
 
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        let badge = NSImage(systemSymbolName: "viewfinder", accessibilityDescription: "Snipurr")
-        badge?.isTemplate = true
+        let badge = NSImage(size: NSSize(width: 20, height: 18), flipped: false) { _ in
+            NSColor.black.set()
+            for x in [0.5, 10.5] {
+                let eye = NSBezierPath(ovalIn: NSRect(x:x+0.9, y:5, width:7.2, height:7.2))
+                eye.lineWidth=1.5
+                eye.stroke()
+                NSBezierPath(ovalIn:NSRect(x:x+3.1,y:7,width:3.3,height:3.3)).fill()
+            }
+            let brow = NSBezierPath()
+            brow.move(to: NSPoint(x:2,y:13))
+            brow.curve(to:NSPoint(x:18,y:13), controlPoint1:NSPoint(x:6,y:17), controlPoint2:NSPoint(x:14,y:17))
+            brow.lineWidth=1.5
+            brow.stroke()
+            let beak = NSBezierPath()
+            beak.move(to:NSPoint(x:6,y:4))
+            beak.line(to:NSPoint(x:14,y:4))
+            beak.line(to:NSPoint(x:10,y:1))
+            beak.close()
+            beak.fill()
+            return true
+        }
+        badge.isTemplate = true
+        badge.accessibilityDescription = "Potoo"
         status.button?.image = badge
-        status.button?.toolTip = "Snipurr"
+        status.button?.toolTip = "Potoo"
         let menu = NSMenu()
         item(menu,"New Capture","capture")
-        item(menu,"Show Snipurr","show")
+        item(menu,"Show Potoo","show")
         item(menu,"Paste Image","pasteImage")
         item(menu,"Open Image…","open")
         menu.addItem(.separator())
-        menu.addItem(withTitle:"Quit Snipurr", action:#selector(NSApplication.terminate(_:)), keyEquivalent:"")
+        menu.addItem(withTitle:"Quit Potoo", action:#selector(NSApplication.terminate(_:)), keyEquivalent:"")
         status.menu = menu
     }
 
@@ -176,7 +197,7 @@ final class Snipurr: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
     private func setupHotKey() {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let err = InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
-            DispatchQueue.main.async { (NSApp.delegate as? Snipurr)?.capture() }
+            DispatchQueue.main.async { (NSApp.delegate as? Potoo)?.capture() }
             return noErr
         }, 1, &spec, nil, &handler)
         if err == noErr { setHotKey(UserDefaults.standard.integer(forKey:"shortcut")) }
@@ -192,7 +213,7 @@ final class Snipurr: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
             let result = RegisterEventHotKey(code, mods, id, GetApplicationEventTarget(), 0, &key)
             if result != noErr {
                 setHotKey(shortcuts.count)
-                alert("Shortcut unavailable", "Choose another under Snipurr → Capture Shortcut.")
+                alert("Shortcut unavailable", "Choose another under Potoo → Capture Shortcut.")
                 return
             }
         }
@@ -226,8 +247,8 @@ final class Snipurr: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
         if !CGPreflightScreenCaptureAccess() && !CGRequestScreenCaptureAccess() {
             showEditor()
             let a = NSAlert()
-            a.messageText = "Allow Snipurr to capture your screen"
-            a.informativeText = "Enable Snipurr under Privacy & Security → Screen Recording (or Screen & System Audio Recording), then quit and reopen the app. You can still open or paste images."
+            a.messageText = "Allow Potoo to capture your screen"
+            a.informativeText = "Enable Potoo under Privacy & Security → Screen Recording (or Screen & System Audio Recording), then quit and reopen the app. You can still open or paste images."
             a.addButton(withTitle: "Open System Settings")
             a.addButton(withTitle: "Later")
             if a.runModal() == .alertFirstButtonReturn,
@@ -323,7 +344,7 @@ final class Snipurr: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
         if command == "save" {
             let panel = NSSavePanel()
             panel.allowedContentTypes = [.png]
-            panel.nameFieldStringValue = "Snipurr.png"
+            panel.nameFieldStringValue = "Potoo.png"
             guard panel.runModal() == .OK, let url = panel.url else { return }
             do { try png.write(to:url,options:.atomic);send("done","Saved PNG") }
             catch { alert("Couldn’t save PNG",error.localizedDescription) }
@@ -377,7 +398,7 @@ final class Snipurr: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
 }
 
 let app = NSApplication.shared
-let delegate = Snipurr()
+let delegate = Potoo()
 app.setActivationPolicy(CommandLine.arguments.contains("--self-test") ? .accessory : .regular)
 app.delegate = delegate
 app.run()

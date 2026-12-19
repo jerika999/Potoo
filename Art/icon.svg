@@ -9,5 +9,5 @@
 <rect x="110" y="110" width="804" height="804" rx="180" fill="url(#field)"/>
 </g>
 <path d="M156 349V249q0-91 91-91h100M678 158h98q90 0 90 91v100M156 673v100q0 91 91 91h100M678 864h98q90 0 90-91V673" stroke="#80ffe1" stroke-width="22" fill="none" stroke-linecap="round"/>
-<image href="../Web/cat.svg" x="171" y="178" width="682" height="660"/>
+<image href="../Web/potoo.svg" x="171" y="178" width="682" height="660"/>
 </svg>

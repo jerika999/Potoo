@@ -5,12 +5,12 @@ build:
 	bash scripts/build.sh
 
 run: build
-	open build/Snipurr.app
+	open build/Potoo.app
 
 test: build
-	build/Snipurr.app/Contents/MacOS/Snipurr --self-test
+	build/Potoo.app/Contents/MacOS/Potoo --self-test
 
 install: build
 	mkdir -p "$(HOME)/Applications"
-	ditto build/Snipurr.app "$(HOME)/Applications/Snipurr.app"
-	open "$(HOME)/Applications/Snipurr.app"
+	ditto build/Potoo.app "$(HOME)/Applications/Potoo.app"
+	open "$(HOME)/Applications/Potoo.app"

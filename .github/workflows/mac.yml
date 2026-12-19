@@ -7,7 +7,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: make test
@@ -18,10 +18,10 @@ jobs:
           ./node_modules/.bin/playwright install webkit
           ENGINE=webkit node Tests/editor.cjs
       - run: |
-          ditto -c -k --sequesterRsrc --keepParent build/Snipurr.app build/Snipurr.zip
-          shasum -a 256 build/Snipurr.zip
-      - uses: actions/upload-artifact@v4
+          ditto -c -k --sequesterRsrc --keepParent build/Potoo.app build/Potoo.zip
+          shasum -a 256 build/Potoo.zip
+      - uses: actions/upload-artifact@v6
         with:
-          name: Snipurr-universal
-          path: build/Snipurr.zip
+          name: Potoo-universal
+          path: build/Potoo.zip
           if-no-files-found: error

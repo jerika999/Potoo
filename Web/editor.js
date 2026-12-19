@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const native=window.webkit?.messageHandlers?.snipurr;
+const native=window.webkit?.messageHandlers?.potoo;
 function post(kind,value=''){native?.postMessage({kind,value})}
 const paths={
   capture:'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M12 8v8M8 12h8',
@@ -91,7 +91,7 @@ for(const [hex,name] of inks){
   b.className='swatch';b.style.background=hex;b.title=name;b.dataset.hex=hex;
   b.setAttribute('aria-label',name);b.onclick=()=>update('color',hex);$('colors').append(b);
 }
-for(const [label,key] of [...tools.map(([,k,label])=>[label,k]),['Capture in Snipurr','⌘ N'],['Open / Paste image','⌘ O / ⌘ V'],['Copy / Copy & hide','⌘ C / ⇧ ⌘ C'],['Save PNG','⌘ S'],['Undo / Redo','⌘ Z / ⇧ ⌘ Z'],['Delete mark','⌫'],['Nudge selection','Arrows · Shift ×10']]){
+for(const [label,key] of [...tools.map(([,k,label])=>[label,k]),['Capture in Potoo','⌘ N'],['Open / Paste image','⌘ O / ⌘ V'],['Copy / Copy & hide','⌘ C / ⇧ ⌘ C'],['Save PNG','⌘ S'],['Undo / Redo','⌘ Z / ⇧ ⌘ Z'],['Delete mark','⌫'],['Nudge selection','Arrows · Shift ×10']]){
   const row=document.createElement('div'),code=document.createElement('kbd');
   code.textContent=key;row.append(label,code);$('keyList').append(row);
 }
