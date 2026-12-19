@@ -226,20 +226,27 @@ function positionStudio(){
      left<pop.right+8 && right>pop.left-8 && box.right-right>left-box.left)
     panel.classList.add('onRight');
 }
+// Closing the picker by hand seals a style still being picked. A colour well only commits on its
+// `change` event, and a floating colour panel can still be open when the picker goes away; without
+// this the pick stayed out of the history, and the next undo jumped back past it.
+function dismissStudio(focus=false){
+  if(unsentStyle&&!$('studio').hidden)commit();
+  closeStudio(focus);
+}
 function toggleStudio(){
-  if(!$('studio').hidden){closeStudio(true);return}
+  if(!$('studio').hidden){dismissStudio(true);return}
   if(!Looks.list[markKind()])return;
   fillStudio();$('studio').hidden=false;$('stylePicker').setAttribute('aria-expanded','true');
   positionStudio();
   $('looks').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
 }
 $('stylePicker').onclick=toggleStudio;
-$('closeStudio').onclick=()=>closeStudio(true);
+$('closeStudio').onclick=()=>dismissStudio(true);
 document.addEventListener('pointerdown',e=>{
-  if(!e.target.closest('#studio,#stylePicker'))closeStudio();
+  if(!e.target.closest('#studio,#stylePicker'))dismissStudio();
 },true);
 document.addEventListener('focusin',e=>{
-  if(!e.target.closest('#studio,#stylePicker'))closeStudio();
+  if(!e.target.closest('#studio,#stylePicker'))dismissStudio();
 });
 function nextNumber(){
   return doc.marks.reduce((max,m)=>m.kind==='stamp'&&m.style==='number'?Math.max(max,m.number||0):max,0)+1;
@@ -409,7 +416,7 @@ function undo(n){
   layout();sync();
 }
 function choose(name){
-  closeStudio();cancelGesture();finishText();cropTarget=null;
+  dismissStudio();cancelGesture();finishText();cropTarget=null;
   // Crop is a detour: afterwards the tool you were holding comes back.
   if(name==='crop'&&tool!=='crop')beforeCrop=tool;
   tool=name;selected=-1;sync();overlay();
@@ -835,7 +842,7 @@ document.addEventListener('keydown',e=>{
   if(typing||$('guide').open||$('growDialog').open||e.isComposing)return;
   if(e.key==='Escape'&&!$('imageMenu').hidden){imageMenu(false);$('images').focus();return}
   if(e.key==='Escape'&&tool==='crop'){choose(beforeCrop);return}
-  if(e.key==='Escape'&&!$('studio').hidden){closeStudio(true);return}
+  if(e.key==='Escape'&&!$('studio').hidden){dismissStudio(true);return}
   if(e.key==='Escape'){menu(false);cancelGesture();selected=-1;sync();overlay();return}
   if(!doc||e.metaKey||e.ctrlKey||e.altKey||gesture)return;
   if(e.key.toLowerCase()==='i'){e.preventDefault();imageMenu($('imageMenu').hidden);return}
