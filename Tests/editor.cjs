@@ -80,6 +80,8 @@ async function main(){
       await receive('undo');assert.ok(labeled===await image());
     }
     await p.keyboard.press('c');await drag([.85,.85],[.12,.12]);
+    // After a crop the tool held before it comes back (Cover, the last of the loop above), so the next drag draws.
+    assert.equal(await $('#tools [aria-pressed=true]').getAttribute('aria-label'),'Cover');
     await $('#more').click();await $('#copyHide').click();
     const crop=await copyResult('copyHide');
     assert.ok(crop.same && Math.abs(crop.w-934)<=2 && Math.abs(crop.h-619)<=2);

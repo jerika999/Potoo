@@ -35,3 +35,7 @@ test('cover expands to include partial pixels at both edges',()=>{
     {kind:'cover',size:2,a:{x:19.4,y:35.02},b:{x:4.1,y:2.95}});
   assert.deepEqual(calls,[[4,2,16,34]]);
 });
+test('only dark ink counts as dark, so only it gets the light edge',()=>{
+  for(const ink of ['#171425','#000','#000000','#1b2a4a'])assert.equal(Art.darkInk(ink),true,ink);
+  for(const ink of ['#ff4299','#70ffdf','#ffdb56','#ad8bff','#ff663e','#ffffff','#fff','#808080','not-a-colour',undefined])assert.equal(Art.darkInk(ink),false,String(ink));
+});

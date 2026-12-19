@@ -21,6 +21,19 @@ const Art = (() => {
     points.forEach(({x,y},i)=> i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
   }
 
+  // Marks carry an edge so they read on any screenshot. Dark ink gets a light edge, since a
+  // dark edge under dark ink vanishes on a dark image.
+  function darkInk(color) {
+    const hex=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color||'');
+    if(!hex)return false;
+    const h=hex[1].length===3?[...hex[1]].map(d=>d+d).join(''):hex[1];
+    const [r,g,b]=[0,2,4].map(i=>{
+      const v=parseInt(h.slice(i,i+2),16)/255;
+      return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+    });
+    return .2126*r+.7152*g+.0722*b<.08;
+  }
+
   function setType(c, m) {
     c.font = 'bold '+m.size+'px '+m.font;
     c.textAlign='left';
@@ -60,7 +73,7 @@ const Art = (() => {
       if(points.length) {
         path(c,points);c.closePath();
         c.lineWidth=Math.max(1,m.size*.39);
-        c.strokeStyle='rgba(12,10,25,.85)';
+        c.strokeStyle=darkInk(m.color)?'rgba(245,237,255,.85)':'rgba(12,10,25,.85)';
         c.stroke();c.fill();
       }
     } else if(m.kind==='ink') {
@@ -71,10 +84,10 @@ const Art = (() => {
       const r=measure(c,m);
       setType(c,m);
       if(m.chip) {
-        c.fillStyle='#161423';c.beginPath();
+        c.fillStyle=darkInk(m.color)?'#f5edff':'#161423';c.beginPath();
         c.roundRect(r.x,r.y,r.w,r.h,m.size*.21);c.fill();
       }
-      c.fillStyle=m.color;c.strokeStyle='#131021';c.lineWidth=m.size*.126;
+      c.fillStyle=m.color;c.strokeStyle=darkInk(m.color)?'#f5edff':'#131021';c.lineWidth=m.size*.126;
       m.text.split('\n').forEach((line,i)=>{
         const y=m.a.y+i*m.size*1.16+m.size*.08;
         if(!m.chip)c.strokeText(line,m.a.x,y);
@@ -134,6 +147,6 @@ const Art = (() => {
     for(const mark of doc.marks)draw(c,mark);
     c.restore();
   }
-  return {bounds,draw,measure,hit,move,render,arrowPoints};
+  return {bounds,draw,measure,hit,move,render,arrowPoints,darkInk};
 })();
 if(typeof module!=='undefined')module.exports=Art;
