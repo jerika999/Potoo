@@ -120,6 +120,14 @@ aside button[aria-pressed=true]:after{content:"";background:#fd75c4;width:3px;he
 #looks button:hover{background:#383147;border-color:#8980a9}
 #looks button[aria-pressed=true]{background:#332141;border-color:#ff7cc9;color:#ffd7f4}
 #looks canvas{display:block;width:100%;max-width:100px;height:47px;object-fit:contain}
+#edges{display:flex;align-items:center;gap:7px;min-height:37px;padding:9px 6px 0;margin-top:11px;border-top:1px solid #413850}
+#edges span{width:92px;font-size:13px;color:#d8d3ef}
+#edges button{font-size:12px;font-weight:500;min-height:28px;padding:0 11px;border-radius:9px;background:#151323;color:#ccc6de;border:1px solid #363248}
+#edges button:hover{background:#383147;border-color:#8980a9}
+#edges button[aria-pressed=true]{background:#332141;border-color:#ff7cc9;color:#ffd7f4}
+#edges label{width:23px;height:23px;border-radius:50%;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff38;background:conic-gradient(#ff4299,#ffdb56,#70ffdf,#ad8bff,#ff4299)}
+#edges label.active{outline:2px solid white;outline-offset:2px}
+#edges input{opacity:0;width:100%;height:100%;border:0;padding:0;cursor:pointer}
 #palettes{border-top:1px solid #413850;padding-top:8px;margin-top:13px}
 #palettes>div{display:flex;align-items:center;justify-content:space-between;min-height:37px;padding:0 6px;gap:5px}
 #palettes span{width:92px;font-size:13px;color:#d8d3ef}

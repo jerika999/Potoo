@@ -55,7 +55,7 @@ const art=$('art'), glass=$('glass'), c=art.getContext('2d'), ui=glass.getContex
 const type=$('typing'), paper=$('paper'), scrollArea=$('scroll');
 let image=null, doc=null, tool='arrow', selected=-1, gesture=null, typing=null;
 let fit=1, scale=1, zoom=1, sourceScale=1, lastNotice, unsentStyle=false, loading=false, beforeCrop='arrow';
-let defaults={color:'#ff4299',font:fonts[0][1],chip:false,thickness:8,letters:32,stamp:96};
+let defaults={color:'#ff4299',font:fonts[0][1],chip:false,edge:'auto',thickness:8,letters:32,stamp:96};
 let historyList=[],index=-1,saved=null;
 const clone=x=>JSON.parse(JSON.stringify(x));
 const current=()=>doc?.marks[selected];
@@ -153,6 +153,28 @@ function fillStudio(){
       sync();closeStudio(true);
     };
     $('looks').append(b);
+  }
+  // Text only: the edge round the letters. Auto picks light or dark by the ink; None leaves bare letters.
+  // (The Neon look has no edge to change: its glow is the look.)
+  const edged=kind==='text'&&markStyle('text')!=='laser';
+  $('edges').replaceChildren();$('edges').hidden=!edged;
+  if(edged){
+    const now=current()?.edge??defaults.edge, custom=/^#/.test(now), title=document.createElement('span');
+    title.textContent='Edge';$('edges').append(title);
+    for(const [key,label] of [['auto','Auto'],['none','None']]){
+      const b=document.createElement('button');
+      b.textContent=label;b.dataset.edge=key;b.setAttribute('aria-pressed',String(now===key));
+      b.onclick=()=>{update('edge',key);closeStudio(true)};
+      $('edges').append(b);
+    }
+    const pick=document.createElement('label'),input=document.createElement('input');
+    input.type='color';input.id='edgeColor';input.value=custom?now:'#ffffff';input.setAttribute('aria-label','Edge colour');
+    pick.title='Pick an edge colour';pick.classList.toggle('active',custom);
+    if(custom)pick.style.background=now;
+    input.oninput=e=>{update('edge',e.target.value,true);pick.style.background=e.target.value;pick.classList.add('active');
+      for(const b of $('edges').querySelectorAll('button'))b.setAttribute('aria-pressed','false')};
+    input.onchange=()=>{if(unsentStyle)commit()};
+    pick.append(input);$('edges').append(pick);
   }
   $('palettes').replaceChildren();
   for(const [idx,[name,colors,names]] of palettes.entries()){
@@ -536,7 +558,7 @@ glass.ondblclick=e=>{
 
 function startText(p,i=-1){
   finishText();cancelGesture();
-  const m=i===-1?{kind:'text',style:finishes.text,a:{...p},text:'',color:defaults.color,size:defaults.letters,font:defaults.font,chip:defaults.chip}:clone(doc.marks[i]);
+  const m=i===-1?{kind:'text',style:finishes.text,a:{...p},text:'',color:defaults.color,size:defaults.letters,font:defaults.font,chip:defaults.chip,edge:defaults.edge}:clone(doc.marks[i]);
   selected=i;
   typing={m,i};
   if(i>=0){

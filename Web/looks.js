@@ -230,9 +230,11 @@ const Looks=(()=>{
     }
   }
 
-  function letters(c,m,r,edge){
+  // `rim` is the letters' own edge: null draws none, undefined means the automatic `edge`.
+  function letters(c,m,r,edge,rim){
+    if(rim===undefined)rim=edge;
     if(m.chip){
-      c.fillStyle=edge;c.beginPath();c.roundRect(r.x,r.y,r.w,r.h,m.size*.21);c.fill();
+      c.fillStyle=rim||edge;c.beginPath();c.roundRect(r.x,r.y,r.w,r.h,m.size*.21);c.fill();
     }
     m.text.split('\n').forEach((word,i)=>{
       const x=m.a.x,y=m.a.y+i*m.size*1.16+m.size*.08;
@@ -245,8 +247,8 @@ const Looks=(()=>{
         c.globalAlpha=.32;c.lineWidth=m.size*.3;c.strokeStyle=m.color;c.strokeText(word,x,y);
         c.globalAlpha=1;c.lineWidth=m.size*.15;c.strokeText(word,x,y);c.fillStyle=ice;
       }else{
-        c.strokeStyle=edge;c.lineWidth=m.size*(m.style==='split' ? .065 : .126);
-        if(!m.chip)c.strokeText(word,x,y);
+        c.strokeStyle=rim||edge;c.lineWidth=m.size*(m.style==='split' ? .065 : .126);
+        if(!m.chip&&rim)c.strokeText(word,x,y);
         c.fillStyle=m.color;
       }
       c.fillText(word,x,y);

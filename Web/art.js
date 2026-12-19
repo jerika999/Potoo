@@ -61,6 +61,12 @@ const Art = (() => {
     return bounds(m.a,m.b);
   }
 
+  // A text mark may choose its own edge: 'none' for bare letters, a #rrggbb colour, or nothing for the automatic one.
+  function textEdge(m, auto) {
+    if(m.edge==='none')return null;
+    return /^#[0-9a-f]{6}$/i.test(m.edge||'')?m.edge:auto;
+  }
+
   function draw(c,m,frame) {
     c.save();
     c.lineJoin='round'; c.lineCap='round';
@@ -68,7 +74,7 @@ const Art = (() => {
     switch(m.kind){
       case 'arrow': paint.arrow(c,m,edge,arrowPoints(m.a,m.b,m.size));break;
       case 'ink': paint.ink(c,m,edge);break;
-      case 'text': setType(c,m);paint.letters(c,m,measure(c,m),edge);break;
+      case 'text': setType(c,m);paint.letters(c,m,measure(c,m),edge,textEdge(m,edge));break;
       case 'stamp': paint.stamp(c,m,edge);break;
       case 'cover': paint.cover(c,bounds(m.a,m.b),m.style);break;
       case 'box':
@@ -142,6 +148,6 @@ const Art = (() => {
     }
     c.restore();
   }
-  return {bounds,draw,measure,hit,move,render,arrowPoints,darkInk,cropPhoto};
+  return {bounds,draw,measure,hit,move,render,arrowPoints,darkInk,cropPhoto,textEdge};
 })();
 if(typeof module!=='undefined')module.exports=Art;
