@@ -8,6 +8,8 @@ run: build
 	open build/Potoo.app
 
 test: build
+	xcrun swiftc -swift-version 5 Mac/Updates.swift Tests/Updates.swift -o build/test-updates
+	build/test-updates
 	build/Potoo.app/Contents/MacOS/Potoo --self-test
 
 install: build
