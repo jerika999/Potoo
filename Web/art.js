@@ -1,6 +1,7 @@
 // Geometry stays in source pixels. Only the viewport and controls use CSS pixels.
 'use strict';
 const Art = (() => {
+  const paint=typeof module!=='undefined'?require('./looks.js'):Looks;
   function bounds(a, b) {
     return {x: Math.min(a.x,b.x), y: Math.min(a.y,b.y), w: Math.abs(a.x-b.x), h: Math.abs(a.y-b.y)};
   }
@@ -14,11 +15,6 @@ const Art = (() => {
     return [[0,shaft*.36],[distance-len*.75,shaft],[distance-len,wing],
       [distance,0],[distance-len,-wing],[distance-len*.75,-shaft],[0,-shaft*.36]]
       .map(([u,v])=>({x:a.x+ux*u-uy*v, y:a.y+uy*u+ux*v}));
-  }
-
-  function path(ctx, points) {
-    ctx.beginPath();
-    points.forEach(({x,y},i)=> i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
   }
 
   // Marks carry an edge so they read on any screenshot. Dark ink gets a light edge, since a
@@ -41,6 +37,7 @@ const Art = (() => {
   }
 
   function measure(c, m) {
+    if(m.kind==='stamp')return {x:m.a.x-m.size/2,y:m.a.y-m.size/2,w:m.size,h:m.size};
     if (m.kind==='text') {
       c.save();setType(c,m);
       const widths=m.text.split('\n').map(line=>c.measureText(line).width);
@@ -64,46 +61,18 @@ const Art = (() => {
     return bounds(m.a,m.b);
   }
 
-  function draw(c,m) {
+  function draw(c,m,frame) {
     c.save();
     c.lineJoin='round'; c.lineCap='round';
-    c.fillStyle=m.color; c.strokeStyle=m.color; c.lineWidth=m.size;
-    if(m.kind==='arrow') {
-      const points=arrowPoints(m.a,m.b,m.size);
-      if(points.length) {
-        path(c,points);c.closePath();
-        c.lineWidth=Math.max(1,m.size*.39);
-        c.strokeStyle=darkInk(m.color)?'rgba(245,237,255,.85)':'rgba(12,10,25,.85)';
-        c.stroke();c.fill();
-      }
-    } else if(m.kind==='ink') {
-      path(c,m.pts);
-      if(m.pts.length===1) c.lineTo(m.pts[0].x+.01,m.pts[0].y);
-      c.stroke();
-    } else if(m.kind==='text') {
-      const r=measure(c,m);
-      setType(c,m);
-      if(m.chip) {
-        c.fillStyle=darkInk(m.color)?'#f5edff':'#161423';c.beginPath();
-        c.roundRect(r.x,r.y,r.w,r.h,m.size*.21);c.fill();
-      }
-      c.fillStyle=m.color;c.strokeStyle=darkInk(m.color)?'#f5edff':'#131021';c.lineWidth=m.size*.126;
-      m.text.split('\n').forEach((line,i)=>{
-        const y=m.a.y+i*m.size*1.16+m.size*.08;
-        if(!m.chip)c.strokeText(line,m.a.x,y);
-        c.fillText(line,m.a.x,y);
-      });
-    } else {
-      const r=bounds(m.a,m.b);
-      if(m.kind==='cover') {
-        // Align to whole pixels and flatten the cover on export.
-        c.fillStyle='#000';
-        c.fillRect(Math.floor(r.x),Math.floor(r.y),Math.ceil(r.x+r.w)-Math.floor(r.x),
-          Math.ceil(r.y+r.h)-Math.floor(r.y));
-      } else if(m.kind==='box') c.strokeRect(r.x,r.y,r.w,r.h);
-      else if(m.kind==='ellipse') {
-        c.beginPath();c.ellipse(r.x+r.w/2,r.y+r.h/2,r.w/2,r.h/2,0,0,Math.PI*2);c.stroke();
-      }
+    const edge=darkInk(m.color)?'#f5edff':'#131021';
+    switch(m.kind){
+      case 'arrow': paint.arrow(c,m,edge,arrowPoints(m.a,m.b,m.size));break;
+      case 'ink': paint.ink(c,m,edge);break;
+      case 'text': setType(c,m);paint.letters(c,m,measure(c,m),edge);break;
+      case 'stamp': paint.stamp(c,m,edge);break;
+      case 'cover': paint.cover(c,bounds(m.a,m.b),m.style);break;
+      case 'box':
+      case 'ellipse': paint.shape(c,m,bounds(m.a,m.b),edge,frame);break;
     }
     c.restore();
   }
@@ -130,23 +99,49 @@ const Art = (() => {
   }
 
   function move(m,dx,dy) {
+    if(m.clip){m.clip.x+=dx;m.clip.y+=dy}
     const add=p=>({x:p.x+dx,y:p.y+dy});
     if(m.a)m.a=add(m.a);
     if(m.b)m.b=add(m.b);
     if(m.pts)m.pts=m.pts.map(add);
   }
 
-  function render(canvas,image,doc) {
+  // Cut just this photo. The source rectangle follows the visible selection
+  // through later moves and resizes, including when the canvas grows again.
+  function cropPhoto(m,r) {
+    const x=Math.max(m.a.x,r.x),y=Math.max(m.a.y,r.y);
+    const right=Math.min(m.b.x,r.x+r.w),bottom=Math.min(m.b.y,r.y+r.h);
+    if(right-x<1||bottom-y<1)return false;
+    const sx=m.src.w/(m.b.x-m.a.x), sy=m.src.h/(m.b.y-m.a.y);
+    const startX=Math.ceil(m.src.x+(x-m.a.x)*sx),startY=Math.ceil(m.src.y+(y-m.a.y)*sy);
+    const w=Math.floor(m.src.x+(right-m.a.x)*sx)-startX;
+    const h=Math.floor(m.src.y+(bottom-m.a.y)*sy)-startY;
+    if(w<1||h<1)return false;
+    m.a={x:m.a.x+(startX-m.src.x)/sx,y:m.a.y+(startY-m.src.y)/sy};
+    m.b={x:m.a.x+w/sx,y:m.a.y+h/sy};
+    m.src={x:startX,y:startY,w,h};
+    return true;
+  }
+
+  function render(canvas,images,doc) {
     const {x,y,w,h}=doc.frame;
     if(canvas.width!==w)canvas.width=w;
     if(canvas.height!==h)canvas.height=h;
     const c=canvas.getContext('2d');
     c.clearRect(0,0,w,h);
-    c.drawImage(image,x,y,w,h,0,0,w,h);
+    if(doc.bg){c.fillStyle=doc.bg;c.fillRect(0,0,w,h)}
     c.save();c.translate(-x,-y);
-    for(const mark of doc.marks)draw(c,mark);
+    for(const m of doc.marks){
+      if(m.kind==='photo'){
+        const s=m.src;
+        c.drawImage(images.get(m.id),s.x,s.y,s.w,s.h,m.a.x,m.a.y,m.b.x-m.a.x,m.b.y-m.a.y);
+      }else if(m.clip){
+        const r=m.clip;
+        c.save();c.beginPath();c.rect(r.x,r.y,r.w,r.h);c.clip();draw(c,m,doc.frame);c.restore();
+      }else draw(c,m,doc.frame);
+    }
     c.restore();
   }
-  return {bounds,draw,measure,hit,move,render,arrowPoints,darkInk};
+  return {bounds,draw,measure,hit,move,render,arrowPoints,darkInk,cropPhoto};
 })();
 if(typeof module!=='undefined')module.exports=Art;

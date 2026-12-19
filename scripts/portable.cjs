@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const {createHash}=require('node:crypto');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8').replace(/\r\n/g,'\n').trim();
-const code=['scripts/windows.js','Web/art.js','Web/editor.js'].map(read).join('\n');
+const code=['scripts/windows.js','Web/looks.js','Web/art.js','Web/editor.js'].map(read).join('\n');
 const key=createHash('sha256').update(code).digest('base64');
 const html=read('Web/index.html')
   .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('Web/style.css')+'</style>')

@@ -1,0 +1,109 @@
+// Invoked after the editor test, with the same offline browser and launch setup.
+const assert=require('node:assert/strict');
+
+module.exports=async function studio(p){
+  const $=s=>p.locator(s);
+  const ui=action=>p.evaluate(action=>window.snip.receive(action),action);
+  const shot=()=>p.evaluate(()=>document.getElementById('art').toDataURL());
+  const size=()=>$('#art').evaluate(c=>[c.width,c.height]);
+  const solid=async(w,h,fill,place='replace',scale=1)=>p.evaluate(async({w,h,fill,place,scale})=>{
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const g=c.getContext('2d');g.fillStyle=fill;g.fillRect(0,0,w,h);
+    await window.snip.receive('image',{png:c.toDataURL().split(',')[1],place,scale});
+  },{w,h,fill,place,scale});
+  const pixel=(x,y)=>$('#art').evaluate((a,[x,y])=>Array.from(a.getContext('2d').getImageData(x,y,1,1).data),[x,y]);
+  async function drag(x,y,dx,dy){
+    const r=await $('#glass').boundingBox();
+    await p.mouse.move(r.x+x,r.y+y);await p.mouse.down();
+    await p.mouse.move(r.x+x+dx,r.y+y+dy,{steps:6});await p.mouse.up();
+  }
+  await p.setViewportSize({width:1100,height:740});
+  await solid(800,600,'#123456','replace',2);
+  const original=await $('#glass').boundingBox();
+  assert.equal(original.width,400);assert.equal(original.height,300);
+  await solid(200,150,'#ee5588','right');
+  assert.deepEqual(await size(),[1200,600]);
+  assert.deepEqual(await pixel(801,10),[238,85,136,255]);
+  assert.deepEqual(await pixel(799,10),[18,52,86,255]);
+  assert.deepEqual(await pixel(900,350),[0,0,0,0]);
+  await $('#cropPhoto').click();await drag(423,15,110,95);
+  assert.deepEqual(await size(),[1200,600]);
+  assert.deepEqual(await pixel(810,10),[0,0,0,0]);
+  assert.deepEqual(await pixel(910,60),[238,85,136,255]);
+  assert.deepEqual(await pixel(799,10),[18,52,86,255]);
+  await ui('undo');assert.equal((await pixel(810,10))[3],255);
+  await ui('redo');assert.equal((await pixel(810,10))[3],0);
+  await solid(220,80,'#47f456','below',2);
+  assert.deepEqual(await size(),[1200,680]);
+  assert.deepEqual(await pixel(7,607),[71,244,86,255]);
+  await solid(120,120,'#ffaa33','overlay',2);
+  assert.deepEqual(await pixel(600,340),[255,170,51,255]);
+  await $('#back').click();assert.deepEqual(await pixel(600,340),[18,52,86,255]);
+  await $('#front').click();assert.deepEqual(await pixel(600,340),[255,170,51,255]);
+  await drag(300,170,50,20);
+  assert.deepEqual(await pixel(590,340),[18,52,86,255]);
+  assert.deepEqual(await pixel(700,380),[255,170,51,255]);
+  await $('#images').click();assert.equal(await $('#layers button').count(),4);
+  await $('#grow').click();await $('#cw').fill('1400');await $('#ch').fill('840');
+  await $('#background').selectOption('#ffffff');await $('#growForm button[type=submit]').click();
+  assert.deepEqual(await size(),[1400,840]);
+  assert.deepEqual(await pixel(1,1),[255,255,255,255]);
+  assert.deepEqual(await pixel(800,460),[255,170,51,255]);
+  await ui('undo');assert.deepEqual(await size(),[1200,680]);
+  await solid(500,360,'#0abcde');
+  await p.keyboard.press('c');await drag(50,40,400,280);
+  assert.deepEqual(await size(),[400,280]);
+  await $('#images').click();await $('#grow').click();
+  await $('#cw').fill('500');await $('#ch').fill('360');await $('#background').selectOption('');
+  await $('#growForm button[type=submit]').click();
+  assert.equal((await pixel(10,10))[3],0);
+  assert.equal((await pixel(250,180))[3],255);
+  console.log('PASS: Retina sizing, four images, separate crop, order, move, expand, undo and crop boundary.');
+  const styles=await p.evaluate(()=>Object.fromEntries(Object.entries(Looks.list).map(([k,v])=>[k,v.map(row=>row[0])])));
+  let tested=0;
+  for(const [kind,looks] of Object.entries(styles)){
+    await solid(500,360,'#30354b');
+    await $('[data-tool="'+kind+'"]').click();
+    const clean=await shot();
+    await drag(90,80,245,145);
+    if(kind==='text'){await $('#typing').fill('Fresh ink');await p.keyboard.press('Enter')}
+    const variants=new Set();
+    for(const style of looks){
+      await $('#stylePicker').click();
+      await $('[data-finish="'+style+'"]').click();
+      const pixels=await shot();assert.ok(clean!==pixels,kind+' '+style+' was blank');
+      variants.add(pixels);tested++;
+    }
+    assert.equal(variants.size,looks.length,kind+' variants must be visibly distinct');
+  }
+  console.log('PASS: all '+tested+' mark styles via picker');
+  const checks=await p.evaluate(()=>{
+    let count=0;
+    for(const [style] of Looks.list.cover){
+      const canvas=document.createElement('canvas');canvas.width=180;canvas.height=90;
+      const g=canvas.getContext('2d',{willReadFrequently:true});
+      const patches=['#ffffff','#000000'].map(fill=>{
+        g.fillStyle=fill;g.fillRect(0,0,180,90);
+        Art.draw(g,{kind:'cover',style,a:{x:165.9,y:79.01},b:{x:12.4,y:3.2}});
+        return g.getImageData(12,3,154,77).data;
+      });
+      if(!patches[0].every((v,i)=>v===patches[1][i]&&(i%4!==3||v===255)))throw Error('Cover failed '+style);
+      count++;
+    }
+    return count;
+  });
+  assert.equal(checks,3);
+  await p.keyboard.press('s');await p.keyboard.press('f');
+  await $('[data-finish="number"]').click();
+  await drag(62,64,0,0);await drag(288,220,0,0);
+  assert.deepEqual(await p.evaluate(()=>doc.marks.filter(m=>m.style==='number').map(m=>m.number)),[1,2]);
+  for(const width of [760,820,890,901,1000,1150]){
+    await p.setViewportSize({width,height:520});
+    await p.keyboard.press('t');await p.keyboard.press('f');
+    assert.equal(await $('#palettes button').count(),21);
+    const off=await p.evaluate(()=>[...document.querySelectorAll('header,aside,.options,footer,#studio')].filter(el=>el.scrollWidth>el.clientWidth+1||el.getBoundingClientRect().top<0).map(el=>el.tagName));
+    assert.deepEqual(off,[],'Overflow at '+width+'px: '+off);
+    await p.keyboard.press('Escape');
+  }
+  console.log('PASS: pixel-independence for all covers, numbered stamps, 21 colors and compact layouts.');
+};

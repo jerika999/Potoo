@@ -90,3 +90,55 @@ dialog p{font-size:13px}
  .intro p{font-size:14px}.landing{padding:18px 5%}
 }
 @media(max-height:560px){aside{gap:3px;padding-top:6px}aside button.icon{height:37px}}
+/* Night Flight */
+:root{--panel:#181726;--line:#353245;--mint:#77ffe0;--pink:#ff69b6}
+header{background:linear-gradient(115deg,#261d39 0%,#181726 33%,#181726 83%,#192638 100%);box-shadow:0 2px 15px #09091566;position:relative;z-index:7}
+header::after{position:absolute;bottom:-1px;left:0;right:0;height:1px;content:"";background:linear-gradient(90deg,#fc68ab,#7a56bd55 16%,transparent 43%,#73fae522 78%,#66ebcd99)}
+.brand{gap:8px;font-size:21px;font-weight:850;letter-spacing:-1.1px}
+.brand img{height:36px;image-rendering:auto}
+.brand b{position:relative}
+.brand b:after{content:"";position:absolute;background:#6bffdf;top:5px;right:-6px;height:3px;width:3px;box-shadow:3px -3px #f885d2,0 3px #867aff}
+.brand:hover img{transform:rotate(-9deg)}
+#workspace{position:relative}
+main{background-color:#100f1a;background-image:radial-gradient(#37304b 1px,transparent 1px);background-size:18px 18px}
+#welcome{background:radial-gradient(ellipse at 30% 51%,#633e754c,transparent 61%),radial-gradient(ellipse at right bottom,#1a64651e,transparent 57%)}
+aside{background:linear-gradient(#1b1829,#161521);border-color:#342b49}
+aside button[aria-pressed=true]{box-shadow:inset 0 0 14px #ff42991a}
+aside button[aria-pressed=true]:after{content:"";background:#fd75c4;width:3px;height:17px;position:absolute;left:-11px;border-radius:2px;box-shadow:0 0 9px #fd75c4}
+.options{gap:11px;position:relative;background:linear-gradient(90deg,#211b34,#191826 65%)}
+.options strong{display:block;font-size:15px;letter-spacing:-.25px}
+#stylePicker{border:1px solid #674f86;color:#dbc6ff;background:#342746;gap:7px;min-width:106px}
+#stylePicker:hover,#stylePicker[aria-expanded=true]{background:#513366;color:#fff}
+#stylePicker svg{color:#ff8dcd}
+.chevron{margin-left:auto;padding-top:4px}
+#studio,#imageMenu{position:absolute;z-index:9;background:#201d30;border:1px solid #50456b;box-shadow:0 16px 36px #06041580,0 0 0 4px #100c1e44;border-radius:16px;padding:12px}
+#studio{left:13px;bottom:calc(100% + 6px);width:388px;max-height:calc(100vh - 152px);overflow:auto}
+.studioTop{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 7px 5px}
+.studioTop strong::before{content:"✦";color:#81ffcd;margin-right:9px}
+#looks{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#looks button{display:flex;flex-direction:column;gap:3px;min-width:0;min-height:75px;background:#151323;color:#ccc6de;border:1px solid #363248;font-size:12px;font-weight:500;padding:1px 4px 6px;border-radius:11px}
+#looks button:hover{background:#383147;border-color:#8980a9}
+#looks button[aria-pressed=true]{background:#332141;border-color:#ff7cc9;color:#ffd7f4}
+#looks canvas{display:block;width:100%;max-width:100px;height:47px;object-fit:contain}
+#palettes{border-top:1px solid #413850;padding-top:8px;margin-top:13px}
+#palettes>div{display:flex;align-items:center;justify-content:space-between;min-height:37px;padding:0 6px;gap:5px}
+#palettes span{width:92px;font-size:13px;color:#d8d3ef}
+#palettes button{width:23px;height:23px}
+.menuHost{position:relative}
+#imageMenu{left:0;top:42px;min-width:219px;padding:7px;border-radius:12px}
+#imageMenu button{width:100%;display:flex;justify-content:flex-start}
+#imageMenu button[aria-pressed=true]{background:#223e43;color:var(--mint)}
+#layers{border-top:1px solid var(--line);margin-top:5px;padding-top:5px;max-height:188px;overflow:auto}
+#layers button{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+#growDialog form{float:none}
+#growDialog label{display:block;font-size:13px;color:#ccc5e2}
+#growDialog .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#growDialog input,#growDialog select{display:block;margin:.35rem 0 .7rem;background:#12101d;border:1px solid #494260;color:var(--ink);border-radius:7px;font:inherit;padding:9px;width:100%}
+#growDialog .group{margin-top:16px;justify-content:flex-end}
+#growError{color:#ffc2d5}
+#photoEdit button{background:#39334f}
+#custom.active{background-image:none}
+@media(max-width:1020px){.options{gap:8px;padding:8px 11px}.options i{display:none}#weight{font-size:0}#colors{gap:7px}.swatch,#custom{width:20px;height:20px;min-height:20px}#font{width:129px}}
+@media(max-width:890px){.loaded #open,.loaded #paste,.loaded #images{font-size:0;gap:0;width:34px;padding:0}.options{gap:7px}.brand{margin-right:12px}#stylePicker{min-width:93px;padding:0 8px;gap:4px}#weight input{width:76px}#weight{gap:4px}#font{width:110px}#colors{gap:6px}#status{max-width:310px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#tip{max-width:270px}}
+@media(max-height:596px){aside{gap:3px;padding:7px 0}aside button.icon{height:37px}#studio{max-height:calc(100vh - 141px)}#palettes>div{min-height:34px}#looks button{min-height:67px}#looks canvas{height:41px}}
+@media(prefers-reduced-motion:reduce){.brand:hover img{transform:none}button{transition:none}}

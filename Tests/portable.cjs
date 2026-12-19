@@ -19,6 +19,7 @@ async function main(){
   await p.click('#demo');
   await p.click('#copy');
   await p.waitForFunction(()=>window.fakeCopy>1000);
+  await p.evaluate(()=>window.snip.receive('reset'));
   await p.evaluate(async()=>{
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=268;
     const blob=await new Promise(resolve=>canvas.toBlob(resolve));

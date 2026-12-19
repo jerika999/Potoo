@@ -7,9 +7,11 @@
   input.type='file';input.accept='image/png,image/jpeg,image/webp';input.hidden=true;document.body.append(input);
   let dirty=false,editing=false;
   const replace=()=>!dirty||confirm('Discard unsaved edits?');
-  async function load(file){
+  let fileMode='replace';
+  const choose=mode=>{fileMode=mode;input.click()};
+  async function load(file,place='overlay'){
     if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type))return say('Choose a PNG, JPEG or WebP.');
-    if(!replace())return;
+    if(place==='replace'&&!replace())return;
     try{
       const bitmap=await createImageBitmap(file);
       try{
@@ -17,11 +19,11 @@
         if(bitmap.width*bitmap.height>48000000||Math.max(bitmap.width,bitmap.height)>16384)throw Error();
         c.width=bitmap.width;c.height=bitmap.height;
         c.getContext('2d').drawImage(bitmap,0,0);
-        await receive('image',c.toDataURL('image/png').split(',')[1]);
+        await receive('image',{png:c.toDataURL('image/png').split(',')[1],place});
       }finally{bitmap.close()}
     }catch{say('Couldn’t open this image. Try a smaller PNG.')}
   }
-  input.onchange=()=>{load(input.files[0]);input.value=''};
+  input.onchange=()=>{load(input.files[0],fileMode);input.value=''};
   window.addEventListener('paste',e=>{
     if(editing)return;
     const img=Array.from(e.clipboardData.files).find(f=>f.type.startsWith('image/'));
@@ -34,7 +36,7 @@
     const action={c:'copy',s:'save',o:'open',z:e.shiftKey?'redo':'undo',y:'redo','0':'fit','=':'zoomIn','-':'zoomOut'}[e.key.toLowerCase()];
     if(action){
       e.preventDefault();
-      if(action==='open')input.click();else receive(action);
+      if(action==='open')choose('replace');else receive(action);
     }
   });
   window.potooPortable={async postMessage({kind,value}){
@@ -42,7 +44,8 @@
     if(kind==='editing')editing=value==='yes';
     if(kind==='sample'&&replace())receive('sample');
     if(kind==='capture')say('Press Win + Shift + S, select a region, then press Ctrl + V here.');
-    if(kind==='open')input.click();
+    if(kind==='open')choose('replace');
+    if(kind==='add')choose(value);
     if(kind==='paste'){
       try{
         const items=await navigator.clipboard.read();
@@ -65,6 +68,7 @@
       say('PNG download requested. Check Downloads before closing.');
     }
     if(kind==='ready'){
+      id('snipRight').hidden=true;
       id('shortcut').textContent='Win ⇧ S';
       id('new').title='Show snipping instructions';
       id('start').lastChild.textContent='How to capture';

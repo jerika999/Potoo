@@ -15,7 +15,7 @@ async function main(){
     await p.route('**/*',route=>{
       const url=new URL(route.request().url());
       const file=url.pathname.slice(1);
-      if(url.origin==='https://potoo.test'&&['index.html','style.css','art.js','editor.js','potoo.svg'].includes(file)){
+      if(url.origin==='https://potoo.test'&&['index.html','style.css','looks.js','art.js','editor.js','potoo.svg'].includes(file)){
         return route.fulfill({path:path.resolve(__dirname,'../Web',file)});
       }
       errors.push(url.origin+url.pathname);return route.abort();
@@ -94,6 +94,7 @@ async function main(){
       const overflow=await p.evaluate(()=>[...document.querySelectorAll('header,aside,.options,footer')].filter(el=>el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+1).map(el=>el.tagName));
       assert.deepEqual(overflow,[],'Tool overflow at '+width+'px: '+overflow);
     }
+    await require('./studio.cjs')(p);
     await receive('selfTest');assert.deepEqual(await copyResult('testPNG'),{w:320,h:180,same:true});
     await receive('reset');
     assert(await $('#welcome').isVisible());

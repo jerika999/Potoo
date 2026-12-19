@@ -266,8 +266,8 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         return a.runModal() == .alertSecondButtonReturn
     }
 
-    private func capture() {
-        guard ready, !capturing, !runningTest, canReplace() else { return }
+    private func capture(place: String = "replace") {
+        guard ready, !capturing, !runningTest, NSApp.modalWindow == nil else { return }
         if !CGPreflightScreenCaptureAccess() && !CGRequestScreenCaptureAccess() {
             showEditor()
             let a = NSAlert()
@@ -291,8 +291,26 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
                     self.capturing = false
                     switch result {
                     case .success(let png):
-                        if let png = png { self.loadPNG(png) }
-                        else if showOnCancel { self.showEditor() }
+                        if let png = png {
+                            // Always catch the moment first. Esc leaves the old edit untouched.
+                            var destination = place
+                            if self.unsaved && place == "replace" {
+                                self.showEditor()
+                                let panel = NSAlert()
+                                panel.messageText = "New snip captured"
+                                panel.informativeText = "Your current picture has edits. Keep both on one canvas, or start fresh?"
+                                panel.addButton(withTitle:"Add beside")
+                                panel.addButton(withTitle:"Replace current")
+                                panel.addButton(withTitle:"Cancel")
+                                switch panel.runModal() {
+                                case .alertFirstButtonReturn: destination = "right"
+                                case .alertSecondButtonReturn: break
+                                default: return
+                                }
+                            }
+                            self.loadPNG(png, place: destination)
+                        } else if showOnCancel { self.showEditor() }
+                        else if wasVisible { self.window.orderFront(nil) }
                     case .failure(let error):
                         self.showEditor()
                         self.alert("Couldn’t capture",error.localizedDescription)
@@ -371,26 +389,26 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         return (out as Data, rep.tiffRepresentation)
     }
 
-    private func openImage() {
+    private func openImage(place: String = "replace") {
         guard ready, !capturing else { return }
         showEditor()
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.png,.jpeg,.heic,.tiff,.webP]
         panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url, canReplace() else { return }
+        guard panel.runModal() == .OK, let url = panel.url, place != "replace" || canReplace() else { return }
         if let raw = try? Data(contentsOf: url) {
             let detected = Self.imageScale(from: raw)
             if Self.isValidPNG(raw) {
-                loadPNG(raw, scale: detected)
+                loadPNG(raw, scale: detected, place: place)
                 return
             }
             if let image = NSImage(data: raw) {
-                importImage(image, scale: detected)
+                importImage(image, scale: detected, place: place)
                 return
             }
         }
         guard let image = NSImage(contentsOf:url) else { alert("Can’t open image", "Choose a different image file.");return }
-        importImage(image)
+        importImage(image, place: place)
     }
 
     private func pasteImage() {
@@ -398,32 +416,32 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         showEditor()
         let pb = NSPasteboard.general
         if let png = pb.data(forType: .png), Self.isValidPNG(png) {
-            if canReplace() { loadPNG(png, scale: Self.imageScale(from: png)) }
+            loadPNG(png, scale: Self.imageScale(from: png), place: "overlay")
             return
         }
         if let tiff = pb.data(forType: .tiff), let rep = NSBitmapImageRep(data: tiff),
            let png = rep.representation(using: .png, properties: [:]) {
             let scale = rep.size.width > 0 ? Self.normalizedScale(CGFloat(rep.pixelsWide) / rep.size.width) : Self.imageScale(from: tiff)
-            if canReplace() { loadPNG(png, scale: scale) }
+            loadPNG(png, scale: scale, place: "overlay")
             return
         }
         guard let image = NSImage(pasteboard: pb) else { send("notice","Copy an image first.");return }
-        if canReplace() { importImage(image) }
+        importImage(image, place: "overlay")
     }
 
-    private func importImage(_ image: NSImage, scale: CGFloat? = nil) {
+    private func importImage(_ image: NSImage, scale: CGFloat? = nil, place: String = "replace") {
         guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data:tiff),
               let png = rep.representation(using:.png,properties:[:]) else {
             alert("Couldn’t read image","Try a PNG or JPEG.");return
         }
         let inferred = rep.size.width > 0 ? Self.normalizedScale(CGFloat(rep.pixelsWide) / rep.size.width) : 1
-        loadPNG(png, scale: scale ?? inferred)
+        loadPNG(png, scale: scale ?? inferred, place: place)
     }
 
-    private func loadPNG(_ png: Data, scale: CGFloat? = nil) {
-        sourceScale = Self.normalizedScale(scale ?? Self.imageScale(from: png))
+    private func loadPNG(_ png: Data, scale: CGFloat? = nil, place: String = "replace") {
+        let incomingScale = Self.normalizedScale(scale ?? Self.imageScale(from: png))
         showEditor()
-        send("image", ["png": png.base64EncodedString(), "scale": Double(sourceScale)])
+        send("image", ["png": png.base64EncodedString(), "scale": Double(incomingScale), "place":place])
     }
 
     private func send(_ kind: String, _ payload: Any = "") {
@@ -497,6 +515,11 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         case "editing": editing = value=="yes"
         case "dirty": unsaved = value=="yes"
         case "capture": capture()
+        case "captureRight": capture(place:"right")
+        case "scale":
+            if let n = Double(value) { sourceScale = Self.normalizedScale(CGFloat(n)) }
+        case "add":
+            if ["overlay", "right", "below"].contains(value) { openImage(place:value) }
         case "open": openImage()
         case "paste": pasteImage()
         case "sample": if canReplace() { sourceScale = 1; send("sample") }

@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
 <title>Potoo</title>
 <link rel="stylesheet" href="style.css">
-<script src="art.js" defer></script><script src="editor.js" defer></script>
+<script src="looks.js" defer></script><script src="art.js" defer></script><script src="editor.js" defer></script>
 </head>
 <body>
 <header>
@@ -14,6 +14,16 @@
 <button id="new" class="capture" data-icon="capture">Capture <kbd id="shortcut">⇧⌘2</kbd></button>
 <button id="open" data-icon="open" title="Open an image (⌘O)">Open</button>
 <button id="paste" data-icon="paste" title="Paste image (⌘V)">Paste</button>
+<div class="editingOnly menuHost">
+<button id="images" data-icon="images" aria-controls="imageMenu" aria-expanded="false" title="Images and canvas (I)">Images</button>
+<div hidden id="imageMenu">
+<button data-place="overlay">Add an image…</button>
+<button data-place="right">Place beside →</button>
+<button data-place="below">Place below ↓</button>
+<button id="snipRight">Capture beside…</button>
+<button id="grow">Expand canvas…</button>
+<div id="layers"></div>
+</div></div>
 <div class="spacer"></div>
 <div class="editingOnly group">
 <button id="undo" class="icon" data-icon="undo" aria-label="Undo" title="Undo (⌘Z)"></button>
@@ -46,13 +56,23 @@
 <textarea id="typing" aria-label="Annotation text" spellcheck="false" maxlength="3000" wrap="off" hidden></textarea>
 </div></div></div>
 <div class="options" id="options">
-<strong id="toolName">Arrow</strong>
+<button id="stylePicker" aria-expanded="false" aria-controls="studio" title="Choose a style and palette" data-icon="stamp"><span id="styleName">Styles</span><span class="chevron">⌃</span></button>
+<div id="studio" role="group" aria-labelledby="toolName" hidden>
+<div class="studioTop"><strong id="toolName">Arrow styles</strong><button class="icon" data-icon="close" id="closeStudio" aria-label="Close styles"></button></div>
+<div id="looks"></div>
+<div id="palettes" role="group" aria-label="Ink palettes"></div>
+</div>
 <div id="colors" class="group"></div>
 <label id="custom" title="Custom ink color"><input type="color" id="customColor" aria-label="Custom ink color" value="#ff469b"></label>
 <i id="divider"></i>
 <select id="font" aria-label="Font"></select>
 <label id="weight">Size <input type="range" id="size" min="1" max="32" value="7" aria-label="Size"><output id="px" for="size"></output></label>
 <button id="chip" aria-pressed="false" title="Filled text background">Label</button>
+<div class="group" id="photoEdit" hidden>
+  <button id="cropPhoto" data-icon="crop">Crop image</button>
+  <button id="front">To front</button>
+  <button id="back">To back</button>
+</div>
 <button id="remove" data-icon="trash" class="icon" title="Delete selected annotation" aria-label="Delete"></button>
 <span id="tip"></span>
 </div></section>
@@ -65,6 +85,16 @@
 </div>
 <button id="help" data-icon="keys">Shortcuts</button></footer>
 <div id="notice" role="status" hidden></div>
+<dialog id="growDialog"><form id="growForm">
+<h2>Expand canvas</h2>
+<p>Enter the new size in pixels. For a smaller canvas, use Crop.</p>
+<div class="pair"><label>Width<input type="number" id="cw" max="16384" required></label>
+<label>Height<input type="number" id="ch" max="16384" required></label></div>
+<label>Keep existing artwork<select id="anchor"><option value="center">Centred</option><option value="corner">At the top left</option></select></label>
+<label>Background<select id="background"><option value="">Transparent</option><option value="#ffffff">White</option><option value="#171425">Midnight</option></select></label>
+<output id="growError" role="alert"></output>
+<div class="group"><button type="button" id="dismiss">Cancel</button><button class="capture" type="submit">Apply</button></div>
+</form></dialog>
 <dialog id="guide"><form method="dialog"><button aria-label="Close shortcuts" class="icon" data-icon="close"> </button></form>
 <h2>Quick keys</h2><div id="keyList"></div>
 <p>Space switches between a region and a window while capturing. Esc cancels.</p>
