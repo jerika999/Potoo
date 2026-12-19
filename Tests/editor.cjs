@@ -168,6 +168,7 @@ async function main(){
     assert.equal(await $('[data-edge=none]').count(),0);
     console.log('PASS: bare and custom text, PNG edge pixels, carry-over, undo/redo and picker placement.');
     await p.keyboard.press('Escape');await p.keyboard.press('t');
+    await require('./picker.cjs')(p);
     await receive('selfTest');assert.deepEqual(await copyResult('testPNG'),{w:320,h:180,same:true});
     await receive('reset');
     assert(await $('#welcome').isVisible());

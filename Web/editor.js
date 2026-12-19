@@ -54,7 +54,7 @@ const fonts=[
 const art=$('art'), glass=$('glass'), c=art.getContext('2d'), ui=glass.getContext('2d');
 const type=$('typing'), paper=$('paper'), scrollArea=$('scroll');
 let image=null, doc=null, tool='arrow', selected=-1, gesture=null, typing=null;
-let fit=1, scale=1, zoom=1, sourceScale=1, lastNotice, unsentStyle=false, loading=false, beforeCrop='arrow';
+let fit=1, scale=1, zoom=1, sourceScale=1, lastNotice, pendingStyle=null, loading=false, beforeCrop='arrow';
 let defaults={color:'#ff4299',font:fonts[0][1],chip:false,edge:'auto',thickness:8,letters:32,stamp:96};
 let historyList=[],index=-1,saved=null;
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -111,6 +111,13 @@ drawSwatches();
 function markKind(){return current()?.kind||tool}
 function markStyle(kind){return current()?.style||finishes[kind]}
 function closeStudio(focus=false){
+  // The native colour panel can keep sending events after the picker closes.
+  // Retire this particular well before hiding it or changing the selection.
+  const well=$('edgeColor');
+  if(well){
+    well.oninput=well.onchange=null;
+    finishStyle(well);
+  }
   $('studio').hidden=true;$('stylePicker').setAttribute('aria-expanded','false');
   if(focus)$('stylePicker').focus({preventScroll:true});
 }
@@ -145,6 +152,7 @@ function fillStudio(){
     previewLook(sample,kind,key,color);
     b.append(sample,label);
     b.onclick=()=>{
+      finishStyle();
       finishes[kind]=key;
       if(current()){
         current().style=key;
@@ -188,10 +196,10 @@ function fillStudio(){
     };
     if(custom)showColour(now);
     input.oninput=e=>{
-      update('edge',e.target.value,true);showColour(e.target.value);
+      update('edge',e.target.value,input);showColour(e.target.value);
       for(const b of $('looks').children)previewLook(b.firstChild,kind,b.dataset.finish,color);
     };
-    input.onchange=()=>{if(unsentStyle)commit()};
+    input.onchange=()=>finishStyle(input);
     pick.append(input);$('edges').append(pick);
   }
   $('palettes').replaceChildren();
@@ -236,6 +244,7 @@ function toggleStudio(){
 $('stylePicker').onclick=toggleStudio;
 $('closeStudio').onclick=()=>closeStudio(true);
 document.addEventListener('pointerdown',e=>{
+  if(e.target!==pendingStyle)finishStyle();
   if(!e.target.closest('#studio,#stylePicker'))closeStudio();
 },true);
 document.addEventListener('focusin',e=>{
@@ -261,7 +270,7 @@ function validFrame(w,h){
 }
 function insertPhoto(source,where,imgScale){
   if(!doc||where==='replace'){init(source,imgScale);return}
-  cancelGesture();finishText();
+  cancelGesture();finishText();closeStudio();finishStyle();
   const f=doc.frame;
   const ratio=sourceScale/imgScale;
   const w=Math.max(1,Math.round(source.width*ratio)),h=Math.max(1,Math.round(source.height*ratio));
@@ -395,21 +404,21 @@ function commit(){
       for(const id of image.keys())if(!retained.has(id))image.delete(id);
     }
   }
-  unsentStyle=false;
+  pendingStyle=null;
   setDirty(snapshot!==saved);
   sync();
 }
 function undo(n){
   closeStudio();imageMenu(false);cropTarget=null;
   cancelGesture();
-  finishText();
+  finishText();finishStyle();
   if(!historyList[index+n])return;
   index+=n;doc=JSON.parse(historyList[index].data);selected=-1;
   setDirty(historyList[index].data!==saved);
   layout();sync();
 }
 function choose(name){
-  closeStudio();cancelGesture();finishText();cropTarget=null;
+  closeStudio();cancelGesture();finishText();finishStyle();cropTarget=null;
   // Crop is a detour: afterwards the tool you were holding comes back.
   if(name==='crop'&&tool!=='crop')beforeCrop=tool;
   tool=name;selected=-1;sync();overlay();
@@ -451,21 +460,27 @@ function sync(){
   $('size').value=size;$('px').textContent=size+' px';
   glass.style.cursor=tool==='select'?'default':tool==='text'?'text':'crosshair';
 }
-function update(prop,value,transient=false){
+// Many input events from one drag make one undo step. A delayed change
+// from another control cannot finish the current drag.
+function finishStyle(control=pendingStyle){
+  if(control&&control===pendingStyle)commit();
+}
+function update(prop,value,control=null){
+  if(control!==pendingStyle)finishStyle();
   const m=current(),kind=m?.kind||tool;
   if(prop==='size')defaults[kind==='text'?'letters':kind==='stamp'?'stamp':'thickness']=value;
   else defaults[prop]=value;
   if(m){
     m[prop]=value;
-    if(transient){unsentStyle=true;setDirty(true)}
+    if(control){pendingStyle=control;setDirty(true)}
     else commit();
     paint();
   }
   sync();
 }
-$('size').oninput=e=>update('size',+e.target.value,true);
-$('customColor').oninput=e=>update('color',e.target.value,true);
-$('size').onchange=$('customColor').onchange=()=>{if(unsentStyle)commit()};
+$('size').oninput=e=>update('size',+e.target.value,e.target);
+$('customColor').oninput=e=>update('color',e.target.value,e.target);
+$('size').onchange=$('customColor').onchange=e=>finishStyle(e.target);
 $('font').onchange=e=>update('font',e.target.value);
 $('chip').onclick=()=>update('chip',!(current()?.chip??defaults.chip));
 
@@ -694,11 +709,13 @@ type.onkeydown=e=>{
 };
 function remove(){
   if(!current())return;
+  closeStudio();finishStyle();
   doc.marks.splice(selected,1);selected=-1;commit();paint();
 }
 function init(source,imgScale=1){
   const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height;
   if(!w||!h||w*h>48000000||Math.max(w,h)>16384)throw Error('Use an image up to 48 MP and 16,384 px per side.');
+  pendingStyle=null;
   if(typing)finishText(true);
   closeStudio();imageMenu(false);
   image=new Map();nextAsset=1;gesture=null;selected=-1;tool=beforeCrop='arrow';zoom=1;cropTarget=null;
@@ -710,6 +727,7 @@ function init(source,imgScale=1){
   document.body.classList.add('loaded');$('notice').hidden=true;commit();layout();
 }
 function reset(){
+  pendingStyle=null;
   closeStudio();imageMenu(false);cropTarget=null;
   finishText(true);image=null;gesture=null;doc=null;historyList=[];saved=null;selected=-1;sourceScale=1;
   art.width=glass.width=1;art.height=glass.height=1;
@@ -774,7 +792,7 @@ function preview(){
 }
 function exportPNG(action){
   if(!doc||loading)return;
-  finishText();cancelGesture();
+  finishText();cancelGesture();finishStyle();
   try {
     const uri=art.toDataURL('image/png');
     if(!uri.startsWith('data:image/png;base64,'))throw Error();
@@ -851,6 +869,7 @@ document.addEventListener('keydown',e=>{
   const dir=dirs[e.key];
   if(dir&&current()){
     e.preventDefault();const amount=e.shiftKey?10:1;
+    finishStyle();
     Art.move(current(),dir[0]*amount,dir[1]*amount);
     followCovers(current());anchorCover(current(),true);commit();paint();
   }
