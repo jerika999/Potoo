@@ -96,6 +96,27 @@ async function main(){
     }
     await require('./studio.cjs')(p);
     await require('./covers.cjs')(p);
+    // The letter edge: offered for text only, None changes the picture, and undo puts the edge back.
+    await p.setViewportSize({width:1100,height:720});
+    await receive('sample');   // a fresh picture: the suites above leave their own images and marks behind
+    await p.keyboard.press('Escape');await p.keyboard.press('a');await p.keyboard.press('f');
+    assert.equal(await $('#edges').isHidden(),true);
+    await p.keyboard.press('Escape');await p.keyboard.press('t');
+    // an earlier step left Label on, and a label has no letter edge to remove
+    if(await $('#chip').getAttribute('aria-pressed')==='true')await $('#chip').click();
+    // and the studio suite may have left another text look chosen; Classic is the one with a plain edge
+    await p.keyboard.press('f');await $('#looks [data-finish=classic]').click();
+    const spot=await $('#glass').boundingBox();
+    await p.mouse.click(spot.x+.55*spot.width,spot.y+.3*spot.height);
+    await $('#typing').fill('bare');await p.keyboard.press('Enter');
+    const edged=await image();
+    await p.keyboard.press('f');
+    assert.equal(await $('#edges [data-edge=auto]').getAttribute('aria-pressed'),'true');
+    await $('#edges [data-edge=none]').click();
+    assert.ok(edged!==await image());
+    assert.equal(await $('#studio').isHidden(),true);
+    await receive('undo');assert.ok(edged===await image());
+    await p.keyboard.press('Escape');await p.keyboard.press('t');
     await receive('selfTest');assert.deepEqual(await copyResult('testPNG'),{w:320,h:180,same:true});
     await receive('reset');
     assert(await $('#welcome').isVisible());
