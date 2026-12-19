@@ -52,7 +52,7 @@ const fonts=[
 const art=$('art'), glass=$('glass'), c=art.getContext('2d'), ui=glass.getContext('2d');
 const type=$('typing'), paper=$('paper'), scrollArea=$('scroll');
 let image=null, doc=null, tool='arrow', selected=-1, gesture=null, typing=null;
-let fit=1, scale=1, zoom=1, lastNotice, unsentStyle=false, loading=false;
+let fit=1, scale=1, zoom=1, lastNotice, unsentStyle=false, loading=false, beforeCrop='arrow';
 let defaults={color:inks[0][0],font:fonts[0][1],chip:false,thickness:8,letters:32};
 let historyList=[],index=-1,saved=null;
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -118,7 +118,10 @@ function undo(n){
   layout();sync();
 }
 function choose(name){
-  cancelGesture();finishText();tool=name;selected=-1;sync();overlay();
+  cancelGesture();finishText();
+  // Crop is a detour: afterwards the tool you were holding comes back.
+  if(name==='crop'&&tool!=='crop')beforeCrop=tool;
+  tool=name;selected=-1;sync();overlay();
 }
 function sync(){
   if(!doc)return;
@@ -282,7 +285,7 @@ glass.onpointerup=e=>{
       if((m.kind==='arrow'?Math.hypot(r.w,r.h):Math.min(r.w,r.h))*scale<3){overlay();return}
       if(m.kind==='crop'){
         doc.frame={x:Math.floor(r.x),y:Math.floor(r.y),w:Math.ceil(r.x+r.w)-Math.floor(r.x),h:Math.ceil(r.y+r.h)-Math.floor(r.y)};
-        zoom=1;tool='select';selected=-1;commit();layout();return;
+        zoom=1;tool=beforeCrop;selected=-1;commit();layout();return;
       }
     }
     selected=doc.marks.push(m)-1;
@@ -355,7 +358,7 @@ function init(source){
   const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height;
   if(!w||!h||w*h>48000000||Math.max(w,h)>16384)throw Error('Use an image up to 48 MP and 16,384 px per side.');
   if(typing)finishText(true);
-  image=source;gesture=null;selected=-1;tool='arrow';zoom=1;
+  image=source;gesture=null;selected=-1;tool=beforeCrop='arrow';zoom=1;
   doc={frame:{x:0,y:0,w,h},marks:[]};index=-1;historyList=[];saved=JSON.stringify(doc);
   const factor=Math.min(3,Math.max(.5,Math.max(w/1100,h/700)));
   defaults.thickness=Math.round(12*factor);defaults.letters=Math.round(34*factor);
