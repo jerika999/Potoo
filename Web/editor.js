@@ -244,7 +244,10 @@ function drawEnd(e){
 }
 glass.onpointerdown=e=>{
   if(e.button!==0||!e.isPrimary||gesture||loading)return;
+  // A following mouse-down would steal focus from the new text editor.
+  e.preventDefault();
   if(typing)finishText();
+  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
   const p=point(e),m=current();
   let handle;
   if(m?.b)handle=['a','b'].find(k=>Math.hypot(m[k].x-p.x,m[k].y-p.y)<10/scale);
@@ -354,7 +357,7 @@ function init(source){
   image=source;gesture=null;selected=-1;tool='arrow';zoom=1;
   doc={frame:{x:0,y:0,w,h},marks:[]};index=-1;historyList=[];saved=JSON.stringify(doc);
   const factor=Math.min(3,Math.max(.5,Math.max(w/1100,h/700)));
-  defaults.thickness=Math.round(8*factor);defaults.letters=Math.round(34*factor);
+  defaults.thickness=Math.round(12*factor);defaults.letters=Math.round(34*factor);
   document.body.classList.add('loaded');$('notice').hidden=true;commit();layout();
 }
 function reset(){

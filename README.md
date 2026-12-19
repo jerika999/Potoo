@@ -2,7 +2,7 @@
 
 A tiny macOS screenshot editor with a neon pen and a rooftop cat. Capture, point, type, copy.
 
-![Snipurr's sample shows an arrow pointing at a rooftop cat](Art/welcome.png)
+![A pink arrow and an outlined caption in the Snipurr editor](Art/editor.png)
 
 ## Run from source
 
@@ -49,6 +49,17 @@ Use Cover on sensitive details and check the flattened result before sharing it.
 ## Development
 
 Run `make test` for a universal build and an offline WebKit smoke test using synthetic pixels. The macOS workflow does this on pushes and pull requests. No screen permission, real screenshot or clipboard access is needed by the smoke test.
+
+For the browser interaction tests, use Node 22 or newer and a local Playwright installation. These development dependencies aren't bundled in the app.
+
+```sh
+node --test Tests/geometry.test.cjs
+npm install --no-save --no-package-lock --ignore-scripts playwright@1.59.1
+./node_modules/.bin/playwright install webkit
+ENGINE=webkit node Tests/editor.cjs
+```
+
+The browser suite uses a simulated Mac bridge. See [the Mac checklist](CONTRIBUTING.md) for real-device tests.
 
 This is an early preview. Builds are ad hoc signed and have no Apple Developer ID or notarization. The sample and automated tests cannot verify the capture prompt, menu shortcut, window placement or paste into another app on your Mac. Please report your macOS version and steps with synthetic examples only.
 

@@ -1,0 +1,94 @@
+// Optional desktop interaction test. Uses synthetic content and a fake native bridge.
+const engine=require('playwright')[process.env.ENGINE||'chromium'];
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+
+async function main(){
+  const browser=await engine.launch({headless:true,...(process.env.BROWSER_CHANNEL ? {channel:process.env.BROWSER_CHANNEL} : {})});
+  try{
+    const p=await browser.newPage({offline:true,viewport:{width:1100,height:720}});
+    p.setDefaultTimeout(6000);
+    const errors=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
+    await p.addInitScript(()=>{
+      window.packets=[];
+      window.webkit={messageHandlers:{snipurr:{postMessage:({kind,value})=>{
+        if(kind==='sample')window.snip.receive('sample');
+        else window.packets.push({kind,value});
+      }}}};
+    });
+    await p.goto(pathToFileURL(path.resolve(__dirname,'../Web/index.html')).href);
+    const $=sel=>p.locator(sel);
+    const receive=kind=>p.evaluate(k=>window.snip.receive(k),kind);
+    const drag=async(a,b)=>{
+      const r=await $('#glass').boundingBox();
+      const xy=([x,y])=>[r.x+x*r.width,r.y+y*r.height];
+      await p.mouse.move(...xy(a));await p.mouse.down();
+      await p.mouse.move(...xy(b),{steps:7});await p.mouse.up();
+    };
+    const image=()=>$('#art').evaluate(el=>el.toDataURL());
+    const copyResult=async kind=>p.evaluate(async key=>{
+      const packet=window.packets.filter(t=>t.kind===key).at(-1);
+      const img=new Image();img.src='data:image/png;base64,'+packet.value;await img.decode();
+      return {w:img.naturalWidth,h:img.naturalHeight,same:img.src===document.querySelector('#art').toDataURL()};
+    },kind);
+    await $('#demo').click();
+    const base=await image();
+    await drag([.28,.27],[.51,.64]);
+    const arrow=await image();assert.notEqual(base===arrow,true);
+    await $('#undo').click();assert.ok(base===await image());
+    await $('#redo').click();assert.ok(arrow===await image());
+    await p.keyboard.press('t');
+    const rect=await $('#glass').boundingBox();
+    const textAt=[rect.x+.10*rect.width,rect.y+.1*rect.height];
+    await p.mouse.click(...textAt);
+    await $('#typing').fill('found you!');
+    await p.keyboard.press('Enter');
+    await $('#size').evaluate(el=>{el.value='64';el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'))});
+    await $('[aria-label="White"]').click();
+    await $('#chip').click();
+    await p.mouse.dblclick(textAt[0]+15,textAt[1]+13);
+    assert.equal(await $('#typing').inputValue(),'found you!');
+    await $('#typing').fill('Rooftop patrol');
+    await p.keyboard.press('Enter');
+    await $('#copy').click();
+    assert.deepEqual(await copyResult('copy'),{w:1280,h:848,same:true});
+    if(process.env.SNIPURR_PREVIEW)await p.screenshot({path:'build/editor.png'});
+    const labeled=await image();
+    await p.keyboard.press('v');await drag([.17,.13],[.24,.25]);
+    assert.ok(labeled!==await image());await p.keyboard.press('Delete');
+    assert.ok(arrow===await image());await receive('undo');await receive('undo');
+    assert.ok(labeled===await image());
+    for(const key of ['r','e','p','x']){
+      await p.keyboard.press(key);
+      await drag([.91,.81],[.63,.59]);
+      assert.ok(labeled!==await image());
+      if(key==='x'){
+        assert.deepEqual(await $('#art').evaluate(el=>Array.from(el.getContext('2d').getImageData(1000,600,1,1).data)),[0,0,0,255]);
+        await $('#save').click();assert.equal((await copyResult('save')).same,true);
+      }
+      await receive('undo');assert.ok(labeled===await image());
+    }
+    await p.keyboard.press('c');await drag([.85,.85],[.12,.12]);
+    await $('#more').click();await $('#copyHide').click();
+    const crop=await copyResult('copyHide');
+    assert.ok(crop.same && Math.abs(crop.w-934)<=2 && Math.abs(crop.h-619)<=2);
+    await receive('undo');assert.ok(labeled===await image());
+    await receive('zoomIn');await receive('fit');
+    assert.ok(labeled===await image());
+    await p.keyboard.press('t');
+    for(const width of [760,820,900,990,1200]){
+      await p.setViewportSize({width,height:520});
+      const overflow=await p.evaluate(()=>[...document.querySelectorAll('header,aside,.options,footer')].filter(el=>el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+1).map(el=>el.tagName));
+      assert.deepEqual(overflow,[],'Tool overflow at '+width+'px: '+overflow);
+    }
+    await receive('selfTest');assert.deepEqual(await copyResult('testPNG'),{w:320,h:180,same:true});
+    await receive('reset');
+    assert(await $('#welcome').isVisible());
+    assert.deepEqual(errors,[]);
+    console.log('PASS: draw, edit, move, delete, undo, redo, cover, crop, zoom, copy, save, layout, smoke and reset.');
+  }finally{await browser.close()}
+}
+main().catch(err=>{console.error(err);process.exitCode=1});

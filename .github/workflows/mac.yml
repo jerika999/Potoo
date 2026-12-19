@@ -11,6 +11,12 @@ jobs:
         with:
           persist-credentials: false
       - run: make test
+      - name: Check geometry and drive the editor in WebKit
+        run: |
+          node --test Tests/geometry.test.cjs
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.59.1
+          ./node_modules/.bin/playwright install webkit
+          ENGINE=webkit node Tests/editor.cjs
       - run: |
           ditto -c -k --sequesterRsrc --keepParent build/Snipurr.app build/Snipurr.zip
           shasum -a 256 build/Snipurr.zip
