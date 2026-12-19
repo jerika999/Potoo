@@ -17,3 +17,5 @@ Please report expected and actual behaviour, the build or commit, and the smalle
 ## Design
 
 Keep the shortest route from capture to paste quick. Aim for a playful interface and predictable image output. Controls, handles and backgrounds belong outside exports. Please discuss any new network feature or persistent screenshot storage before implementing it.
+
+Only Cover may hide things. New effects that blur, pixelate, dim, glitch or shift real pixels are styles, not redaction, so don't label or present them as a way to hide details. If Cover gets a decorative style such as glitch static, draw it over solid black with noise from a random source that never reads the image. It should never move, sample or blend the pixels underneath. Keep the cover opaque and snapped to whole pixels. Add a test that renders the styled cover over two different images and checks that the covered pixels come out identical.
