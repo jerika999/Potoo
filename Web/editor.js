@@ -377,7 +377,8 @@ function sync(){
   $('back').disabled=selected===0;
   for(const id of ['colors','custom','weight','divider'])$(id).hidden=plain;
   $('tip').hidden=!plain;
-  $('tip').textContent=kind==='cover'?'Opaque · check edges before sharing':name[3];
+  $('tip').textContent=kind==='cover'?'Use a separate cover for each image':name[3];
+  if(mark?.kind==='cover')$('tip').textContent=mark.on?'Follows image '+mark.on+' · check edges':'Canvas only · no image attached';
   if(kind==='photo')$('tip').textContent='Image '+mark.id+' · '+Math.round(mark.b.x-mark.a.x)+' × '+Math.round(mark.b.y-mark.a.y);
   if(cropTarget)$('status').textContent=$('tip').textContent='Drag inside image '+cropTarget.id+' to keep a region · Esc to cancel';
   $('chip').hidden=$('font').hidden=!isText;
@@ -547,6 +548,12 @@ glass.onpointermove=e=>{
 };
 glass.onpointerup=e=>{
   if(!gesture||gesture.id!==e.pointerId)return;
+  // Selecting a cover over a newly added image must not attach it to that
+  // image. A stationary click near a handle must not resize it either.
+  const end=point(e);
+  if(gesture.original&&end.x===gesture.start.x&&end.y===gesture.start.y){
+    cancelGesture();sync();return;
+  }
   drawEnd(e);
   const g=gesture;gesture=null;
   if(g.kind==='draw'){

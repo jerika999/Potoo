@@ -123,6 +123,36 @@ const Art = (() => {
     return true;
   }
 
+  // Mask source pixels before drawImage can interpolate them into adjacent
+  // output pixels. Cache the scratch bitmap while moving/resizing the photo.
+  // The original is preserved for explicit edits and Undo.
+  const masks=new WeakMap();
+  function protectedSource(source,photo,covers){
+    const boxes=[];
+    for(const m of covers){
+      if(m.on!==photo.id||!m.ua||!m.ub)continue;
+      const a=m.ua,b=m.ub;
+      const x=Math.floor(Math.min(a.x,b.x)),y=Math.floor(Math.min(a.y,b.y));
+      boxes.push([x,y,Math.ceil(Math.max(a.x,b.x))-x,Math.ceil(Math.max(a.y,b.y))-y]);
+    }
+    if(!boxes.length){masks.delete(source);return source}
+    const key=JSON.stringify(boxes);
+    const previous=masks.get(source);
+    if(previous?.key===key)return previous.bitmap;
+    const bitmap=previous?.bitmap||document.createElement('canvas');
+    if(!previous){
+      bitmap.width=source.naturalWidth||source.width;
+      bitmap.height=source.naturalHeight||source.height;
+    }
+    const c=bitmap.getContext('2d');
+    c.clearRect(0,0,bitmap.width,bitmap.height);
+    c.drawImage(source,0,0);
+    c.fillStyle='#000';
+    for(const box of boxes)c.fillRect(...box);
+    masks.set(source,{key,bitmap});
+    return bitmap;
+  }
+
   function render(canvas,images,doc) {
     const {x,y,w,h}=doc.frame;
     if(canvas.width!==w)canvas.width=w;
@@ -131,10 +161,12 @@ const Art = (() => {
     c.clearRect(0,0,w,h);
     if(doc.bg){c.fillStyle=doc.bg;c.fillRect(0,0,w,h)}
     c.save();c.translate(-x,-y);
+    const covers=doc.marks.filter(m=>m.kind==='cover');
     for(const m of doc.marks){
       if(m.kind==='photo'){
         const s=m.src;
-        c.drawImage(images.get(m.id),s.x,s.y,s.w,s.h,m.a.x,m.a.y,m.b.x-m.a.x,m.b.y-m.a.y);
+        const source=protectedSource(images.get(m.id),m,covers);
+        c.drawImage(source,s.x,s.y,s.w,s.h,m.a.x,m.a.y,m.b.x-m.a.x,m.b.y-m.a.y);
       }else if(m.clip){
         const r=m.clip;
         c.save();c.beginPath();c.rect(r.x,r.y,r.w,r.h);c.clip();draw(c,m,doc.frame);c.restore();

@@ -9,7 +9,7 @@ module.exports=async function covers(p){
   const card=async(w,h,fill,secret,place)=>p.evaluate(async({w,h,fill,secret,place})=>{
     const c=document.createElement('canvas');c.width=w;c.height=h;
     const g=c.getContext('2d');g.fillStyle=fill;g.fillRect(0,0,w,h);
-    if(secret){g.fillStyle='#00ff00';g.fillRect(secret.x,secret.y,secret.w,secret.h)}
+    if(secret){g.fillStyle=secret.color||'#00ff00';g.fillRect(secret.x,secret.y,secret.w,secret.h)}
     await window.snip.receive('image',{png:c.toDataURL().split(',')[1],place,scale:1});
   },{w,h,fill,secret,place});
   const secrets=()=>p.evaluate(()=>{
@@ -97,4 +97,51 @@ module.exports=async function covers(p){
   assert.ok(Math.abs(moved.a.x-(cut.a.x+20))<0.01,'image A nudged after the canvas crop');
   assert.equal(await secrets(),0,'cover still follows after a canvas crop');
   console.log('PASS: covers follow their image through move, nudge, resize, undo, image crop, overlap, order and canvas crop.');
+
+  // The flattened PNG is what the user shares. Check the export independently
+  // of the selection overlay and the on-screen zoom.
+  const exported=async()=>p.evaluate(async()=>{
+    await window.snip.receive('save');
+    const img=new Image();
+    img.src='data:image/png;base64,'+window.packets.at(-1).value;
+    await img.decode();
+    const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+    const g=canvas.getContext('2d');g.drawImage(img,0,0);
+    return canvas.toDataURL();
+  });
+  const overlap=async()=>{
+    await card(500,320,'#121222',{x:230,y:145,w:40,h:24},'replace');
+    await tool('cover');await drag([216,132],[284,182]);
+    await card(180,160,'#e17190',null,'overlay');
+    await tool('select');
+  };
+  await overlap();
+  await drag([190,110],[340,110]);
+  const baseline=await exported();
+  await overlap();
+  await drag([250,155],[250,155]); // select the cover, without moving it
+  await drag([190,110],[340,110]);
+  assert.ok((await exported())===baseline,'selecting a cover must not switch its host');
+  assert.equal(await secrets(),0);
+
+  // Enlarge a protected image inside a larger canvas. Any influence from a
+  // covered texel, including a faint interpolation fringe, fails this comparison.
+  async function scaled(fill,style){
+    await card(500,320,'#393048',null,'replace');
+    await card(180,120,'#222222',{x:40,y:40,w:40,h:24,color:fill},'overlay');
+    await tool('cover');await drag([200,140],[240,164]);
+    if(style!=='classic'){
+      await $('#stylePicker').click();
+      await $('[data-finish="'+style+'"]').click();
+    }
+    await tool('select');await $('#images').click();
+    await p.locator('#layers button',{hasText:/^Image 2 /}).click();
+    await drag([340,220],[430,280]);
+    assert.equal((await photos())[1].b.x,430);
+    return exported();
+  }
+  for(const style of ['classic','noise','tape']){
+    assert.ok(await scaled('#ff0000',style)===await scaled('#00ff00',style),'scaled cover differed: '+style);
+  }
+  console.log('PASS: selecting without moving a cover preserves its owner and scaled exports agree.');
 };
