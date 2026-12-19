@@ -50,6 +50,7 @@ Try the **Stardust** or **Circuit** pen, a **Target** box, the **Spotlight** ova
 **Press I** for image layers and canvas controls.
 
 - In **Images**, choose **On top**, **Beside** (right) or **Below**, then **Choose file…**, **Paste image** or **Capture region…** (Mac). The menu remembers your placement for this canvas. The main Paste button and paste shortcut always place images on top.
+- With the menu open, use **← / →** to choose placement and **↓ / ↑** to reach a source or picture. Press **Return** to choose it or **Esc** to close the menu.
 - Press **V** to move an image or drag the two corner handles to resize it. The Images menu lists each picture, including ones that are behind others. To front and To back reorder images beneath the annotations.
 - With a picture selected, use **Crop image**, then drag over the part to keep. The canvas and the other pictures stay put. **C** crops the whole composition.
 - **Expand canvas** adds transparent, white or midnight space. Canvas limits are 48 million pixels and 16,384 pixels on either axis. Potoo exports at the canvas pixel size, with Mac display scale taken from the first picture.

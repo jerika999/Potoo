@@ -59,6 +59,49 @@ module.exports=async function studio(p){
   }
   await p.keyboard.press('i');await p.keyboard.press('Escape');
   assert.equal(await p.evaluate(()=>document.activeElement.id),'images');
+  // At minimum size, make the list scroll and test focus with an image
+  // selected. Arrow and Delete here must never change the underlying photo.
+  await solid(80,60,'#cb844b','overlay',2);
+  await solid(50,38,'#4f305f','overlay',2);
+  const beforeMenu=await p.evaluate(()=>JSON.stringify(doc));
+  const key=k=>p.keyboard.press(k);
+  const focused=sel=>p.evaluate(sel=>document.activeElement.matches(sel),sel);
+  await key('i');
+  const list=await $('#layers').evaluate(el=>{
+    const bottom=el.getBoundingClientRect().bottom;
+    const heights=[...el.children].map(b=>bottom-b.getBoundingClientRect().top);
+    return [el.childElementCount,el.scrollHeight>el.clientHeight,heights.some(h=>h>=12&&h<=28)];
+  });
+  assert.deepEqual(list,[6,true,true],'partial row hints at hidden pictures');
+  await key('ArrowLeft');
+  assert.ok(await focused('#placement [value=right]'));
+  assert.equal(await $('#placement :checked + span').evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+  await key('Tab');assert.ok(await focused('[data-source=add]'));
+  await key('ArrowDown');assert.ok(await focused('[data-source=pasteAt]'));
+  await key('Delete');await key('ArrowRight');
+  await key('Shift+Tab');assert.ok(await focused('[data-source=add]'));
+  await key('Shift+Tab');assert.ok(await focused('#placement :checked'));
+  await key('Shift+Tab');assert.ok(await focused('#images'));
+  assert.ok(await $('#imageMenu').isHidden());
+  await key('i');await key('ArrowDown');
+  assert.ok(await focused('[data-source=add]'));
+  await key('ArrowUp');assert.ok(await focused('#placement :checked'));
+  await key('ArrowDown');await key('ArrowDown');await key('ArrowDown');
+  assert.ok(await focused('[data-source=captureAt]'));
+  await key('Enter');
+  assert.deepEqual(await p.evaluate(()=>window.packets.at(-1)),{kind:'captureAt',value:'right'});
+  await key('i');await key('Tab');
+  for(let step=0;step<9;step++)await key('ArrowDown');
+  assert.ok(await focused('#layers button:last-child'));
+  assert.ok(await $('#layers').evaluate(el=>{
+    const row=el.lastElementChild.getBoundingClientRect(),list=el.getBoundingClientRect();
+    return row.top>=list.top-1&&row.bottom<=list.bottom+1;
+  }),'last picture scrolled into view');
+  await key('Tab');
+  assert.ok(await $('#imageMenu').isHidden(),'Tab can leave the list');
+  assert.equal(await p.evaluate(()=>JSON.stringify(doc)),beforeMenu);
+  await ui('undo');await ui('undo');
+  console.log('PASS: six pictures, placement focus, keyboard sources, scrolling and menu exit without edits.');
   await p.setViewportSize({width:1100,height:740});
   await $('#images').click();assert.equal(await $('#layers button').count(),4);
   await $('#grow').click();await $('#cw').fill('1400');await $('#ch').fill('840');

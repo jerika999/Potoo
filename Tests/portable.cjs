@@ -54,7 +54,11 @@ async function main(){
   assert.ok(await p.locator('[data-source=captureAt]').isHidden());
   await p.keyboard.press('ArrowRight');
   assert.equal(await p.locator('#placement :checked').inputValue(),'right');
-  await p.click('[data-source=pasteAt]');
+  await p.keyboard.press('Tab');await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(()=>document.activeElement.dataset.source),'pasteAt');
+  await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'grow','skip the hidden Mac capture control');
+  await p.keyboard.press('Shift+Tab');await p.keyboard.press('Enter');
   await p.waitForFunction(()=>document.querySelector('#art').width===512+1280);
   await p.keyboard.press('Control+z');assert.equal(await p.locator('#art').evaluate(c=>c.width),512);
   await p.click('#images');

@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const native=window.potooPortable||window.webkit?.messageHandlers?.potoo;
 function post(kind,value=''){native?.postMessage({kind,value})}
 const paths={
-  expand:'M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6M8 12h8m-4-4v8',
+  expand:'M9 9 3 3m0 5V3h5M15 9l6-6m-5 0h5v5M9 15l-6 6m0-5v5h5M15 15l6 6m-5 0h5v-5',
   images:'M3 6V3h11v3M3 6v10h3M8 8h13v13H8zM9 18l4-5 3 3 2-2 3 3M17 11h.3',
   stamp:'M10 3Q11 11 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM19 2v6M16 5h6M19 17v4m-2-2h4',
   capture:'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M12 8v8M8 12h8',
@@ -359,6 +359,7 @@ function followCovers(photo){
   }
 }
 function imageMenu(open){
+  if(!open&&$('imageMenu').contains(document.activeElement))$('images').focus({preventScroll:true});
   $('imageMenu').hidden=!open;$('images').setAttribute('aria-expanded',String(open));
   if(!open||!doc)return;
   $('layers').replaceChildren();
@@ -372,6 +373,28 @@ function imageMenu(open){
   }
   $('placement').querySelector(':checked').focus({preventScroll:true});
 }
+// On some Macs Tab skips buttons. Treat the radio group as a single stop
+// and allow normal Tab navigation out of the menu at either end.
+$('imageMenu').onkeydown=e=>{
+  if(e.currentTarget.hidden||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
+  const tab=e.key==='Tab',arrow=e.key.startsWith('Arrow');
+  if(!tab&&!arrow&&e.key!=='Backspace'&&e.key!=='Delete')return;
+  e.stopPropagation(); // menu keys must never move or delete the selected image
+  // Left/right select a placement. Down reaches the first source even
+  // when the host handles Tab itself. Up takes the reverse route.
+  if(e.target.matches('input')&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return;
+  if(!tab&&e.key!=='ArrowUp'&&e.key!=='ArrowDown'){e.preventDefault();return}
+  const stops=[...$('imageMenu').querySelectorAll('input:checked,button:not([hidden]):enabled')];
+  const back=tab?e.shiftKey:e.key==='ArrowUp';
+  const next=stops[stops.indexOf(e.target)+(back?-1:1)];
+  if(next){
+    e.preventDefault();next.focus({preventScroll:true});
+    next.scrollIntoView({block:'nearest',inline:'nearest'});
+  }else if(tab){
+    imageMenu(false);
+    if(back)e.preventDefault();
+  }else e.preventDefault();
+};
 $('images').onclick=()=>imageMenu($('imageMenu').hidden);
 for(const button of $('imageMenu').querySelectorAll('[data-source]')){
   button.onclick=()=>{
@@ -874,11 +897,17 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!$('studio').hidden){dismissStudio(true);return}
   if(e.key==='Escape'){menu(false);cancelGesture();selected=-1;sync();overlay();return}
   if(!doc||e.metaKey||e.ctrlKey||e.altKey||gesture)return;
-  if(e.key.toLowerCase()==='i'){e.preventDefault();imageMenu($('imageMenu').hidden);return}
-  if(e.key.toLowerCase()==='f'){e.preventDefault();toggleStudio();return}
+  if(e.key.toLowerCase()==='i'){
+    e.preventDefault();
+    const open=$('imageMenu').hidden;
+    imageMenu(open);
+    if(!open)$('images').focus();
+    return;
+  }
+  if(e.key.toLowerCase()==='f'){e.preventDefault();imageMenu(false);toggleStudio();return}
   if(e.target.matches('input,select')&&e.key.startsWith('Arrow'))return;
   const shortcut=tools.find(([,k])=>k===e.key.toUpperCase());
-  if(shortcut){e.preventDefault();choose(shortcut[0]);return}
+  if(shortcut){e.preventDefault();imageMenu(false);choose(shortcut[0]);return}
   if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();remove();return}
   if(e.key==='Enter'&&current()?.kind==='text'&&!e.target.matches('button,input,select')){
     startText(current().a,selected);return;
