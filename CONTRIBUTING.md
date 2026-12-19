@@ -11,6 +11,7 @@ Use a blank desktop and the included rooftop cat or another synthetic image. Avo
 3. From another app press ⇧⌘2. Deny the first request if practical and confirm that opening and pasting still work. Allow Screen Recording and relaunch. Capture a small region, then test a window with Space. Potoo should disappear before selection. Esc should leave the previous edit intact.
 4. Check a Retina display, a second monitor if available, and a desktop Space change. Compare pixel size before and after copy. Use ⌘V to paste an image, then paste text while typing a label. Check the difference between ⌘C and ⇧⌘C.
 5. Undo a crop, redo it, then test closing with an uncopied edit. Change the global shortcut, quit and reopen. Check that the menu bar entry still works after closing the editor.
+6. On one 2× display, capture a synthetic test image. Choose **Images → Below → Capture region…** and cancel with Esc. Confirm the original stays intact. Repeat with a narrower region and save the PNG. Check that the width matches the first snip, the heights add up in pixels, and the space to the right of the lower snip is transparent. One Undo should restore just the first image.
 
 Please report expected and actual behaviour, the build or commit, and the smallest steps that reproduce a problem. Flag any unexpected permission, clipboard change, blank capture or crash first.
 

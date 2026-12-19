@@ -67,6 +67,35 @@ module.exports=async function studio(p){
   assert.deepEqual(await pixel(1,1),[255,255,255,255]);
   assert.deepEqual(await pixel(800,460),[255,170,51,255]);
   await ui('undo');assert.deepEqual(await size(),[1200,680]);
+  // Return a synthetic Retina snip through the simulated Mac bridge at the
+  // placement requested by the keyboard. Check the exported PNG independently.
+  await solid(800,400,'#123456','replace',2);
+  const first=await shot();
+  await p.keyboard.press('i');
+  await p.keyboard.press('ArrowRight');await p.keyboard.press('ArrowRight');
+  await $('[data-source=captureAt]').click();
+  const request=await p.evaluate(()=>window.packets.at(-1));
+  assert.deepEqual(request,{kind:'captureAt',value:'below'});
+  assert.ok(first===await shot(),'the original must stay intact until the new snip arrives');
+  await solid(560,240,'#ee5588',request.value,2);
+  const glass=await $('#glass').boundingBox();
+  assert.deepEqual([glass.width,glass.height],[400,320],'2× logical size');
+  await ui('save');
+  const exported=await p.evaluate(async()=>{
+    const img=new Image();
+    img.src='data:image/png;base64,'+window.packets.filter(m=>m.kind==='save').at(-1).value;
+    await img.decode();
+    const a=document.createElement('canvas');a.width=img.width;a.height=img.height;
+    const g=a.getContext('2d');g.drawImage(img,0,0);
+    const at=(x,y)=>Array.from(g.getImageData(x,y,1,1).data);
+    return {size:[img.width,img.height],above:at(559,399),below:at(559,400),
+      padding:at(560,400),bottom:at(0,639)};
+  });
+  assert.deepEqual(exported,{size:[800,640],above:[18,52,86,255],below:[238,85,136,255],
+    padding:[0,0,0,0],bottom:[238,85,136,255]});
+  await ui('undo');assert.ok(first===await shot(),'Undo removes only the added snip');
+  await ui('redo');assert.deepEqual(await size(),[800,640]);
+  console.log('PASS: keyboard placement, simulated 2× capture below, saved PNG seam, padding and Undo.');
   await solid(500,360,'#0abcde');
   assert.equal(await $('#placement :checked').inputValue(),'overlay','fresh document resets placement');
   await p.keyboard.press('c');await drag(50,40,400,280);
