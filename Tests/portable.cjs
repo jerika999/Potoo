@@ -39,8 +39,14 @@ async function main(){
   await p.waitForFunction(()=>document.querySelector('#art').width===512+1280);
   await p.keyboard.press('Control+z');assert.equal(await p.locator('#art').evaluate(c=>c.width),512);
   p.once('dialog',d=>d.accept());
-  await p.locator('input[type=file]').setInputFiles(path.join(__dirname,'../Art/icon.png'),{timeout:1800});
-  await p.waitForFunction(()=>document.querySelector('#art').width===1024);
+  const icon=path.join(__dirname,'../Art/icon.png');
+  const source=await require('node:fs/promises').readFile(icon);
+  const dimensions=[source.readUInt32BE(16),source.readUInt32BE(20)];
+  await p.locator('input[type=file]').setInputFiles(icon,{timeout:1800});
+  await p.waitForFunction(([w,h])=>{
+    const canvas=document.querySelector('#art');
+    return canvas.width===w && canvas.height===h;
+  },dimensions);
   assert.deepEqual(errors,[]);
   console.log('PASS: offline bundle, mocked image paste and copy, text and saved PNG');
  } finally{await browser.close()}
