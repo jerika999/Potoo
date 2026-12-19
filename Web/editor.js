@@ -358,6 +358,14 @@ function followCovers(photo){
     }
   }
 }
+// A Mac with overlay scrollbars can hide the only clue that more pictures
+// follow. Fade the bottom edge only while there is content below it.
+function hintMoreLayers(){
+  const list=$('layers');
+  list.classList.toggle('moreBelow',list.scrollTop+list.clientHeight<list.scrollHeight-1);
+}
+$('layers').addEventListener('scroll',hintMoreLayers);
+new ResizeObserver(hintMoreLayers).observe($('layers'));
 function imageMenu(open){
   if(!open&&$('imageMenu').contains(document.activeElement))$('images').focus({preventScroll:true});
   $('imageMenu').hidden=!open;$('images').setAttribute('aria-expanded',String(open));
@@ -371,6 +379,7 @@ function imageMenu(open){
     option.onclick=()=>{choose('select');selected=i;sync();overlay();imageMenu(false)};
     $('layers').prepend(option);
   }
+  hintMoreLayers();
   $('placement').querySelector(':checked').focus({preventScroll:true});
 }
 // On some Macs Tab skips buttons. Treat the radio group as a single stop

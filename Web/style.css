@@ -157,6 +157,7 @@ aside button[aria-pressed=true]:after{content:"";background:#fd75c4;width:3px;he
 #layers{border-top:1px solid var(--line);margin-top:5px;padding-top:5px;max-height:200px;overflow:auto}
 @media(max-height:560px){#layers{max-height:min(169px,calc(100vh - 335px))}}
 #layers button{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+#layers.moreBelow:not(:focus-within){mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
 #growDialog form{float:none}
 #growDialog label{display:block;font-size:13px;color:#ccc5e2}
 #growDialog .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}

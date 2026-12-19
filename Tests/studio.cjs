@@ -73,6 +73,7 @@ module.exports=async function studio(p){
     return [el.childElementCount,el.scrollHeight>el.clientHeight,heights.some(h=>h>=12&&h<=28)];
   });
   assert.deepEqual(list,[6,true,true],'partial row hints at hidden pictures');
+  assert.ok(await $('#layers').evaluate(el=>el.classList.contains('moreBelow')));
   await key('ArrowLeft');
   assert.ok(await focused('#placement [value=right]'));
   assert.equal(await $('#placement :checked + span').evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
@@ -97,6 +98,7 @@ module.exports=async function studio(p){
     const row=el.lastElementChild.getBoundingClientRect(),list=el.getBoundingClientRect();
     return row.top>=list.top-1&&row.bottom<=list.bottom+1;
   }),'last picture scrolled into view');
+  await p.waitForSelector('#layers:not(.moreBelow)',{state:'attached'});
   await key('Tab');
   assert.ok(await $('#imageMenu').isHidden(),'Tab can leave the list');
   assert.equal(await p.evaluate(()=>JSON.stringify(doc)),beforeMenu);
