@@ -39,3 +39,21 @@ test('only dark ink counts as dark, so only it gets the light edge',()=>{
   for(const ink of ['#171425','#000','#000000','#1b2a4a'])assert.equal(Art.darkInk(ink),true,ink);
   for(const ink of ['#ff4299','#70ffdf','#ffdb56','#ad8bff','#ff663e','#ffffff','#fff','#808080','not-a-colour',undefined])assert.equal(Art.darkInk(ink),false,String(ink));
 });
+test('a text mark draws its own edge: none, a chosen colour, or the automatic one',()=>{
+  const run=m=>{
+    const strokes=[],fills=[];
+    const c={save(){},restore(){},beginPath(){},roundRect(){},measureText:t=>({width:t.length*10}),
+      fill(){fills.push(this.fillStyle)},fillText(){},strokeText(){strokes.push(this.strokeStyle)}};
+    Art.draw(c,{kind:'text',style:'classic',text:'hi',a:{x:5,y:5},size:20,font:'sans-serif',color:'#ff4299',...m});
+    return {strokes,fills};
+  };
+  assert.deepEqual(run({}).strokes,['#131021']);
+  assert.deepEqual(run({edge:'auto'}).strokes,['#131021']);
+  assert.deepEqual(run({edge:'none'}).strokes,[]);
+  assert.deepEqual(run({edge:'#00ddff'}).strokes,['#00ddff']);
+  assert.deepEqual(run({edge:'red; drop'}).strokes,['#131021']);
+  assert.deepEqual(run({color:'#171425'}).strokes,['#f5edff']);
+  // a label takes the chosen colour as its chip, and keeps the automatic chip when the edge is none
+  assert.deepEqual(run({chip:true,edge:'#00ddff'}),{strokes:[],fills:['#00ddff']});
+  assert.deepEqual(run({chip:true,edge:'none'}),{strokes:[],fills:['#131021']});
+});
