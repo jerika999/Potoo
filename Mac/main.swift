@@ -328,19 +328,19 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
                     switch result {
                     case .success(let png):
                         if let png = png {
-                            // Always catch the moment first. Esc leaves the old edit untouched.
+                            // Ask only after capture. Return keeps both. Escape drops only the new snip.
                             var destination = place
                             if self.unsaved && place == "replace" {
                                 self.showEditor()
                                 let panel = NSAlert()
-                                panel.messageText = "New snip captured"
-                                panel.informativeText = "Your current picture has edits. Keep both on one canvas, or start fresh?"
-                                panel.addButton(withTitle:"Add beside")
-                                panel.addButton(withTitle:"Replace current")
-                                panel.addButton(withTitle:"Cancel")
+                                panel.messageText = "Keep both pictures?"
+                                panel.informativeText = "Keep Both adds the new snip to the right of your unsaved edit. Replacing the edit or discarding the new snip can’t be undone."
+                                panel.addButton(withTitle: "Keep Both").keyEquivalent = "\r"
+                                panel.addButton(withTitle: "Replace Current Edit")
+                                panel.addButton(withTitle: "Discard New Snip").keyEquivalent = "\u{1b}"
                                 switch panel.runModal() {
                                 case .alertFirstButtonReturn: destination = "right"
-                                case .alertSecondButtonReturn: break
+                                case .alertSecondButtonReturn: destination = "replace"
                                 default: return
                                 }
                             }

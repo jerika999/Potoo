@@ -12,6 +12,7 @@ Use a blank desktop and the included rooftop cat or another synthetic image. Avo
 4. Check a Retina display, a second monitor if available, and a desktop Space change. Compare pixel size before and after copy. Use ⌘V to paste an image, then paste text while typing a label. Check the difference between ⌘C and ⇧⌘C.
 5. Undo a crop, redo it, then test closing with an uncopied edit. Change the global shortcut, quit and reopen. Check that the menu bar entry still works after closing the editor.
 6. On one 2× display, capture a synthetic test image. Choose **Images → Below → Capture region…** and cancel with Esc. Confirm the original stays intact. Repeat with a narrower region and save the PNG. Check that the width matches the first snip, the heights add up in pixels, and the space to the right of the lower snip is transparent. One Undo should restore just the first image.
+7. Draw an arrow on the sample without copying or saving. Press ⇧⌘2 and finish a test capture. The prompt should appear only after selection. Press Esc, then Undo. The sample should remain and only the arrow should disappear. Redo the arrow, capture again and press Return. Both pictures should appear side by side. Undo should remove only the new snip. Repeat with **Replace Current Edit** and verify that only the new picture remains and Undo is disabled.
 
 Please report expected and actual behaviour, the build or commit, and the smallest steps that reproduce a problem. Flag any unexpected permission, clipboard change, blank capture or crash first.
 

@@ -54,7 +54,11 @@ Try the **Stardust** or **Circuit** pen, a **Target** box, the **Spotlight** ova
 - With a picture selected, use **Crop image**, then drag over the part to keep. The canvas and the other pictures stay put. **C** crops the whole composition.
 - **Expand canvas** adds transparent, white or midnight space. Canvas limits are 48 million pixels and 16,384 pixels on either axis. Potoo exports at the canvas pixel size, with Mac display scale taken from the first picture.
 
-On Mac, the global shortcut takes the new shot before asking what to do about unsaved changes. You can add the new shot beside the old one, replace the current edit or cancel. Escape during selection keeps your previous edit.
+On Mac, **⇧⌘2** captures first. Press Esc while selecting a region to cancel the capture. If you finish a capture with unsaved edits, Potoo asks **Keep both pictures?**
+
+- **Keep Both** (Return) adds the new snip on the right. Undo removes the addition.
+- **Replace Current Edit** opens the new snip and discards the old edit and its undo history.
+- **Discard New Snip** (Esc) leaves the current edit and its undo history intact.
 
 | Key | Tool |
 | --- | --- |
