@@ -1,13 +1,15 @@
-# Potoo
+# <img src="Art/icon.png" width="76" alt=""> Potoo
 
 A tiny screenshot editor with a neon pen, a big-eyed night bird and a rooftop cat. Capture, point, type, copy.
+
+**Wide Awake** is the 1254 × 1254 Dock icon. Tern used image generation to reinterpret the original [pixel bird](Web/potoo.svg) in glass and light. Its little pixel counterpart is still in the editor. Kit drew the monochrome menu bar version.
 
 ![Potoo’s stamp picker, a comet arrow and a rooftop bird at sunset](Art/editor.png)
 
 ## Get the preview
 
-- **Mac** · [Download Potoo for Apple silicon or Intel](https://github.com/jerika999/Potoo/releases/download/v0.2.0/Potoo.zip). Unzip and move Potoo into Applications. This early build is ad hoc signed, without Apple notarization. If macOS blocks it, use the source build below.
-- **Windows** · [Download the standalone editor](https://github.com/jerika999/Potoo/releases/download/v0.2.0/Potoo-Windows.html). Save the HTML file, open it in Edge or Chrome, press **Win + Shift + S** to snip, then **Ctrl + V** in the editor. Use **Ctrl + C** to copy or **Ctrl + S** to download a PNG. Capture and clipboard history are handled by Windows. This portable edition has no background process or global shortcut of its own.
+- **Mac** · [Download Potoo for Apple silicon or Intel](https://github.com/jerika999/Potoo/releases/download/v0.2.1/Potoo.zip). Unzip and move Potoo into Applications. This early build is ad hoc signed, without Apple notarization. If macOS blocks it, use the source build below.
+- **Windows** · [Download the standalone editor](https://github.com/jerika999/Potoo/releases/download/v0.2.1/Potoo-Windows.html). Save the HTML file, open it in Edge or Chrome, press **Win + Shift + S** to snip, then **Ctrl + V** in the editor. Use **Ctrl + C** to copy or **Ctrl + S** to download a PNG. Capture and clipboard history are handled by Windows. This portable edition has no background process or global shortcut of its own.
 
 ## Run from source on macOS
 
@@ -73,6 +75,8 @@ Use **Cover** for redaction. Each cover paints solid black over whole pixels bef
 On Windows, a cover only covers Potoo's copy, because Snipping Tool keeps the original snip. Unless you have turned off Snipping Tool's automatic saving, the original is in Pictures\Screenshots. If clipboard history (Win + V) is on, the original is there too. After covering something private, delete those copies. A standard Mac capture goes from the temporary folder directly into the editor. Pasting from a clipboard or using the macOS Control modifier can leave an original on the clipboard.
 
 ## Development
+
+The Mac build generates its icon set from `Art/icon.png`. To regenerate the [Windows shortcut icon](https://github.com/jerika999/Potoo/releases/download/v0.2.1/Potoo.ico) and browser tab art on Windows, run `pwsh -File scripts/windows-icon.ps1` before building the portable edition.
 
 Run `make test` for a universal build and an offline WebKit smoke test using synthetic pixels. The macOS workflow does this on pushes and pull requests. No screen permission, real screenshot or clipboard access is needed by the smoke test. For Windows, `node scripts/portable.cjs` packages the same editor as `build/Potoo-Windows.html`. With Playwright and Edge available in PowerShell, set `$env:BROWSER_CHANNEL='msedge'` and run `node Tests/portable.cjs` to check it.
 
