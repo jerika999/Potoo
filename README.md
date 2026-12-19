@@ -56,7 +56,7 @@ Try the **Stardust** or **Circuit** pen, a **Target** box, the **Spotlight** ova
 
 On Mac, **⇧⌘2** captures first. Press Esc while selecting a region to cancel the capture. If you finish a capture with unsaved edits, Potoo asks **Keep both pictures?**
 
-- **Keep Both** (Return) adds the new snip on the right. Undo removes the addition.
+- **Keep Both** (Return) adds the new snip on the right. If the canvas would be too wide or too large, Potoo tries placing it below, then as a movable layer on top. A notice tells you when the placement changes. Undo removes the addition.
 - **Replace Current Edit** opens the new snip and discards the old edit and its undo history.
 - **Discard New Snip** (Esc) leaves the current edit and its undo history intact.
 

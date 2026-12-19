@@ -96,6 +96,35 @@ module.exports=async function studio(p){
   await ui('undo');assert.ok(first===await shot(),'Undo removes only the added snip');
   await ui('redo');assert.deepEqual(await size(),[800,640]);
   console.log('PASS: keyboard placement, simulated 2× capture below, saved PNG seam, padding and Undo.');
+  // On an unsaved canvas the Mac prompt promises to keep both pictures.
+  // Test each limit without allocating a canvas that exceeds either one.
+  await solid(320,180,'#123456','replace',2);
+  await solid(120,60,'#ee5588','keepBoth',1);
+  assert.deepEqual(await size(),[560,180],'Keep Both normally adds on the right at the canvas scale');
+  await solid(16100,96,'#123456');
+  await solid(100,40,'#ee5588','overlay');
+  const edited=await shot();
+  await solid(285,120,'#3399ff','right');
+  assert.match(await $('#notice').textContent(),/exceeds/);
+  assert.ok(edited===await shot(),'explicit Beside must not silently change direction');
+  await solid(284,120,'#3399ff','keepBoth');
+  assert.deepEqual(await size(),[16384,120],'exactly at the width limit');
+  assert.ok(await $('#notice').isHidden(),'previous size error cleared');
+  await ui('undo');assert.ok(edited===await shot());
+  await solid(285,120,'#3399ff','keepBoth');
+  assert.deepEqual(await size(),[16100,216],'too wide for beside, fits below');
+  assert.deepEqual(await pixel(0,96),[51,153,255,255]);
+  assert.match(await $('#notice').textContent(),/below/i);
+  await ui('undo');assert.ok(edited===await shot());
+  assert.ok(await $('#notice').isHidden(),'Undo clears the placement notice');
+  await solid(480,3100,'#3399ff','keepBoth');
+  assert.deepEqual(await size(),[16100,96],'also too many pixels below, keep as a layer');
+  assert.deepEqual(await pixel(8050,48),[51,153,255,255]);
+  assert.deepEqual(await p.evaluate(()=>current().src),{x:0,y:0,w:480,h:3100});
+  assert.match(await $('#notice').textContent(),/on top/i);
+  await ui('undo');assert.ok(edited===await shot());
+  await ui('redo');assert.deepEqual(await pixel(8050,48),[51,153,255,255]);
+  console.log('PASS: Keep Both supports Retina sizing, width and area fallbacks, full source and Undo.');
   await solid(500,360,'#0abcde');
   assert.equal(await $('#placement :checked').inputValue(),'overlay','fresh document resets placement');
   await p.keyboard.press('c');await drag(50,40,400,280);

@@ -278,6 +278,14 @@ function insertPhoto(source,where,imgScale){
   const f=doc.frame;
   const ratio=sourceScale/imgScale;
   const w=Math.max(1,Math.round(source.width*ratio)),h=Math.max(1,Math.round(source.height*ratio));
+  // A fresh snip is ephemeral. Keep Both may adapt its layout, while the
+  // explicit placement commands in Images must honour the chosen direction.
+  const keepBoth=where==='keepBoth';
+  if(keepBoth){
+    if(validFrame(f.w+w,Math.max(f.h,h)))where='right';
+    else if(validFrame(Math.max(f.w,w),f.h+h))where='below';
+    else where='overlay';
+  }
   const ahead=where==='right', below=where==='below';
   const fw=ahead?f.w+w:below?Math.max(w,f.w):f.w;
   const fh=below?f.h+h:ahead?Math.max(h,f.h):f.h;
@@ -290,6 +298,8 @@ function insertPhoto(source,where,imgScale){
   doc.marks.splice(selected,0,photo(source,x,y,pw,ph));
   f.w=fw;f.h=fh;zoom=1;tool='select';cropTarget=null;
   commit();layout();
+  if(keepBoth&&!ahead)notice(below?'No room beside. Added the snip below.':'Canvas limit reached. Added the snip on top.');
+  else $('notice').hidden=true;
 }
 function stackPhoto(front){
   if(current()?.kind!=='photo')return;
@@ -420,6 +430,7 @@ function undo(n){
   finishText();finishStyle();
   if(!historyList[index+n])return;
   index+=n;doc=JSON.parse(historyList[index].data);selected=-1;
+  $('notice').hidden=true;
   setDirty(historyList[index].data!==saved);
   layout();sync();
 }

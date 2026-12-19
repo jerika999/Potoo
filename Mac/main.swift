@@ -334,12 +334,12 @@ final class Potoo: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
                                 self.showEditor()
                                 let panel = NSAlert()
                                 panel.messageText = "Keep both pictures?"
-                                panel.informativeText = "Keep Both adds the new snip to the right of your unsaved edit. Replacing the edit or discarding the new snip can’t be undone."
+                                panel.informativeText = "Keep Both adds the new snip beside your unsaved edit. If it won’t fit there, Potoo tries below, then on top. Replacing the edit or discarding the snip can’t be undone."
                                 panel.addButton(withTitle: "Keep Both").keyEquivalent = "\r"
                                 panel.addButton(withTitle: "Replace Current Edit")
                                 panel.addButton(withTitle: "Discard New Snip").keyEquivalent = "\u{1b}"
                                 switch panel.runModal() {
-                                case .alertFirstButtonReturn: destination = "right"
+                                case .alertFirstButtonReturn: destination = "keepBoth"
                                 case .alertSecondButtonReturn: destination = "replace"
                                 default: return
                                 }
